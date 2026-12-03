@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kittyparty – Gems of Hyderabad</title>
+  <title>Gems of Hyderabad</title>
+  <meta name="theme-color" content="#1fa97a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
   <style>
@@ -13,7 +18,7 @@
     body{margin:0;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;-webkit-font-smoothing:antialiased}
     button,select,input{font-family:inherit}
     :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-    .app{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+    .app{width:100%;margin:0;padding:16px clamp(16px,3vw,48px) 48px}
     .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
     .logo{font-weight:800;font-size:22px}
     .logo small{display:block;font-size:12px;color:var(--soft);font-weight:600}
@@ -68,27 +73,55 @@
     .sheet .row button{flex:1;border-radius:12px;padding:13px;font-weight:800;font-size:15px;cursor:pointer;border:0}
     .cancel{background:var(--line);color:var(--ink)}
     .save{background:var(--pri);color:var(--pri-ink)}
+    .logo{display:flex;align-items:center;gap:10px}.logo img{width:44px;height:44px;border-radius:12px}
+    .tools{display:flex;gap:8px;align-items:center}
+    .tbtn{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
+    .hero{background-image:url(images/hero.svg);background-size:cover;background-position:right}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+    .grid .card,.grid .next{margin:0}.grid .card .p{border-top:0;padding:0}
+    #payments-tbody,#members-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+    #payments-tbody .p,#members-list .p{border:1.5px solid var(--line);border-radius:var(--r);padding:12px;background:var(--card)}
+    #payments-tbody>.card,#members-list>.empty{grid-column:1/-1}
+    #schedule-timeline-container{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+    #schedule-timeline-container .next{margin:0}
+    .homegrid{display:grid;gap:14px;grid-template-columns:1fr}
+    @media(min-width:900px){.homegrid{grid-template-columns:2fr 1fr;align-items:start}.homegrid .hero{min-height:260px}.hero h2{font-size:34px}.tabs{max-width:640px}}
+    #login{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}
+    #login .sheet{max-width:380px;text-align:center;border:1.5px solid var(--line)}#login img{width:84px;height:84px;border-radius:22px}
+    #loginErr{color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0}
+    body.locked .app{display:none}body.locked #login{display:flex}
   </style>
 </head>
-<body>
+<body class="locked">
+  <div id="login">
+    <div class="sheet">
+      <img src="icons/icon-192.png" alt="">
+      <h3 style="margin-top:12px">Gems of Hyderabad</h3>
+      <p class="muted">Enter the group code to continue</p>
+      <input type="password" id="loginCode" placeholder="Group code" autocomplete="current-password" onkeydown="if(event.key==='Enter')window.doLogin()">
+      <p id="loginErr"></p>
+      <div class="row"><button class="save" onclick="window.doLogin()">Enter</button></div>
+    </div>
+  </div>
   <div class="app">
     <div class="top">
-      <div class="logo">🐱 Kittyparty<small>Gems of Hyderabad</small></div>
-      <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)">
-        <option value="2026_06">June 2026</option>
-        <option value="2026_07">July 2026</option>
-        <option value="2026_08">August 2026</option>
-      </select>
+      <div class="logo"><img src="icons/icon-192.png" alt=""><div>Gems of Hyderabad<small>Monthly get-together</small></div></div>
+      <div class="tools">
+        <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
+        <button class="tbtn" onclick="window.shareApp()">🔗 Share</button>
+        <button class="tbtn" onclick="window.doLogout()">Log out</button>
+      </div>
     </div>
 
     <div class="tabs" role="tablist">
       <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Home</button>
       <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
+      <button id="tab-btn-members" onclick="window.switchTab('members')">Members</button>
       <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
     </div>
 
     <!-- HOME -->
-    <section id="view-home" class="pane on">
+    <section id="view-home" class="pane on"><div class="homegrid">
       <div class="card hero">
         <div class="big" aria-hidden="true">🎂</div>
         <small>This month’s get-together · <span id="currentSelectedMonthText">June 2026</span></small>
@@ -97,7 +130,7 @@
         <p>📍 <span id="display-party-loc">—</span></p>
         <button class="btn light" onclick="window.openPartyModal()">Change details</button>
       </div>
-      <div class="stats">
+      <div><div class="stats">
         <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
         <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">friends paid</div></div>
       </div>
@@ -107,7 +140,7 @@
         <span class="muted" id="waiting-text">No payments added yet</span>
         <button class="btn soft" onclick="window.switchTab('payments')">See who has paid</button>
       </div>
-    </section>
+    </div></div></section>
 
     <!-- PAYMENTS -->
     <section id="view-payments" class="pane">
@@ -115,7 +148,14 @@
         <div class="head"><h3>Who has paid</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
         <div id="payments-tbody"></div>
       </div>
-      <button class="btn" style="margin-top:0" onclick="window.openModal()">+ Add a payment</button>
+      <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
+    </section>
+
+    <!-- MEMBERS -->
+    <section id="view-members" class="pane">
+      <h3 style="margin:4px 2px 12px">Group members</h3>
+      <div id="members-list"></div>
+      <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
     </section>
 
     <!-- HOSTS -->
@@ -132,7 +172,7 @@
       <h3 id="modalTitle">Add a payment</h3>
       <input type="hidden" id="memberId">
       <label for="memberName">Friend’s name</label>
-      <input type="text" id="memberName" placeholder="e.g. Priya">
+      <input type="text" id="memberName" readonly>
       <div class="two">
         <div>
           <label for="memberAmount">Amount (₹)</label>
@@ -149,6 +189,21 @@
         <button class="cancel" onclick="window.closeModal()">Cancel</button>
         <button class="save" id="btnSave">Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Member form -->
+  <div id="memberModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="mmTitle">Add member</h3>
+      <input type="hidden" id="mmId">
+      <label for="mmName">Name</label>
+      <input type="text" id="mmName" placeholder="e.g. Priya Gupta">
+      <div class="two">
+        <div><label for="mmPhone">Phone</label><input type="tel" id="mmPhone" placeholder="optional"></div>
+        <div><label for="mmAmount">Monthly (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
+      </div>
+      <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
   </div>
 
@@ -199,6 +254,29 @@
     </div>
   </div>
 
+  <script>
+    // ---- Access code (change here) ----
+    var ACCESS_CODE = "GEMS2026", SESSION_DAYS = 10, KEY = "gems_session";
+    function unlocked(){ try{ var e=+localStorage.getItem(KEY); return e && Date.now()<e; }catch(x){ return false; } }
+    function unlock(){ try{ localStorage.setItem(KEY, String(Date.now()+SESSION_DAYS*864e5)); }catch(x){} document.body.classList.remove('locked'); }
+    window.doLogin = function(){
+      var v=document.getElementById('loginCode').value.trim();
+      if(v.toLowerCase()===ACCESS_CODE.toLowerCase()) unlock(); else document.getElementById('loginErr').innerText='Wrong code, try again';
+    };
+    window.doLogout = function(){ try{ localStorage.removeItem(KEY); }catch(x){} location.href=location.pathname; };
+    window.shareApp = function(){
+      var url=location.origin+location.pathname+'?code='+encodeURIComponent(ACCESS_CODE), text='Gems of Hyderabad – open this link:\n'+url;
+      if(navigator.share) navigator.share({title:'Gems of Hyderabad',text:text}).catch(function(){});
+      else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){alert('Link copied');});
+      else prompt('Copy this link',url);
+    };
+    (function(){
+      var c=new URLSearchParams(location.search).get('code');
+      if(c && c.toLowerCase()===ACCESS_CODE.toLowerCase()){ unlock(); history.replaceState(null,'',location.pathname); }
+      else if(unlocked()) document.body.classList.remove('locked');
+    })();
+  </script>
+
   <!-- Realtime Database Script Setup Engine Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -223,36 +301,90 @@
     let unsubscribeMembers = null;
     let unsubscribeParty = null;
 
-    // SEEDER IMPLEMENTATION BLOCK: Assures clear data populates immediately on creation
-    function seedFallbackDataIfEmpty(snapshot) {
-      if (!snapshot.exists()) {
-        const initialMembers = {
-          "m1": { name: "Megha Sharma", status: "Paid", date: "06/10", amount: 60000 },
-          "m2": { name: "Priya Gupta", status: "Paid", date: "06/12", amount: 12000 },
-          "m3": { name: "Sangeetha", status: "Paid", date: "06/13", amount: 13000 },
-          "m4": { name: "Lakshmi R.", status: "Pending", date: "—", amount: 15000 }
-        };
-        const initialParty = {
-          date: "Sat, June 20, 2026",
-          host: "Megha Sharma",
-          location: "The Glasshouse, Jubilee Hills"
-        };
-        set(ref(db, `months/${currentMonthKey}/members`), initialMembers);
-        set(ref(db, `months/${currentMonthKey}/party_info`), initialParty);
+    const fail = (e) => alert("Could not save: " + (e && e.message ? e.message : e) + "\nCheck Firebase Realtime Database rules.");
+    const MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    (function(){
+      const sel = document.getElementById('globalMonthSelector'), now = new Date();
+      for (let i = -3; i <= 12; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const o = document.createElement('option');
+        o.value = d.getFullYear() + '_' + String(d.getMonth() + 1).padStart(2, '0');
+        o.text = MN[d.getMonth()] + ' ' + d.getFullYear();
+        if (i === 0) o.selected = true;
+        sel.appendChild(o);
       }
+      currentMonthKey = sel.value;
+      document.getElementById('currentSelectedMonthText').innerText = sel.options[sel.selectedIndex].text;
+      document.getElementById('tableMonthTitle').innerText = sel.options[sel.selectedIndex].text;
+    })();
+
+    let groupMembers = {}, monthPayments = {};
+    function renderPayments() {
+      const tbody = document.getElementById('payments-tbody');
+      tbody.innerHTML = "";
+      const rows = {};
+      Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: "Pending", date: "" });
+      Object.keys(monthPayments).forEach(k => rows[k] = Object.assign({}, rows[k] || {}, monthPayments[k]));
+      let totalSum = 0, count = 0, paidCount = 0; const pending = [];
+      Object.keys(rows).forEach(key => {
+        const item = rows[key]; count++;
+        const isPaid = item.status === "Paid", amt = parseFloat(item.amount) || 0;
+        if (isPaid) { totalSum += amt; paidCount++; } else pending.push(item.name);
+        const row = document.createElement('div'); row.className = "p";
+        row.innerHTML = `
+          <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
+          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(item.date) : 'Paid') : 'Not paid yet'}</span></div>
+          <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
+          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button></div>`;
+        tbody.appendChild(row);
+      });
+      if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “Add member” to start. 🐱</div>';
+      document.getElementById('member-count').innerText = `${paidCount} of ${count}`;
+      document.getElementById('total-paid').innerText = `₹${totalSum.toLocaleString('en-IN')}`;
+      document.getElementById('progress-bar').style.width = (count ? Math.round(paidCount / count * 100) : 0) + '%';
+      document.getElementById('progress-title').innerText = !count ? "Let’s get started!" : (pending.length ? "Almost there!" : "Everyone has paid! 🎉");
+      document.getElementById('waiting-text').innerText = !count ? "No members added yet" : (pending.length ? "Waiting on " + pending.join(", ") : "All shares are in");
     }
 
-    // Baseline scheduler seed script
-    onValue(ref(db, 'host_schedule'), (snapshot) => {
-      if(!snapshot.exists()){
-        const baseSchedule = {
-          "s1": { code: "2026_06", text: "June 2026", host: "Megha Sharma", status: "Active" },
-          "s2": { code: "2026_07", text: "July 2026", host: "Priya Gupta", status: "Upcoming" },
-          "s3": { code: "2026_08", text: "August 2026", host: "Lakshmi Reddy", status: "Upcoming" }
-        };
-        set(ref(db, 'host_schedule'), baseSchedule);
-      }
-    }, { onlyOnce: true });
+    onValue(ref(db, 'group_members'), (snap) => {
+      groupMembers = snap.val() || {};
+      const list = document.getElementById('members-list'); list.innerHTML = "";
+      const keys = Object.keys(groupMembers);
+      if (!keys.length) list.innerHTML = '<div class="empty">No members yet. Tap “Add member”.</div>';
+      keys.forEach(k => {
+        const m = groupMembers[k], row = document.createElement('div'); row.className = "p";
+        row.innerHTML = `<div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div>
+          <div class="g"><b>${esc(m.name)}</b><span>${esc(m.phone || 'No phone')} · ₹${(parseFloat(m.amount) || 0).toLocaleString('en-IN')}/month</span></div>
+          <div class="acts"><button class="ic" aria-label="Edit ${esc(m.name)}" data-k="${esc(k)}" onclick="window.editMember(this.dataset.k)">✏️</button><button class="ic" aria-label="Delete ${esc(m.name)}" data-k="${esc(k)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button></div>`;
+        list.appendChild(row);
+      });
+      renderPayments();
+    });
+
+    window.openMemberModal = function() {
+      ['mmId','mmName','mmPhone','mmAmount'].forEach(i => document.getElementById(i).value = "");
+      document.getElementById('mmTitle').innerText = "Add member";
+      document.getElementById('memberModal').style.display = 'flex';
+    };
+    window.closeMemberModal = function() { document.getElementById('memberModal').style.display = 'none'; };
+    window.editMember = function(id) {
+      const m = groupMembers[id] || {};
+      document.getElementById('mmTitle').innerText = "Edit member";
+      document.getElementById('mmId').value = id;
+      document.getElementById('mmName').value = m.name || "";
+      document.getElementById('mmPhone').value = m.phone || "";
+      document.getElementById('mmAmount').value = m.amount || "";
+      document.getElementById('memberModal').style.display = 'flex';
+    };
+    window.deleteMember = function(id) {
+      if (confirm("Remove this member?")) remove(ref(db, `group_members/${id}`)).catch(fail);
+    };
+    document.getElementById('btnSaveMember').addEventListener('click', () => {
+      const id = document.getElementById('mmId').value;
+      const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0 };
+      if (!payload.name) return alert("Please add the member’s name.");
+      (id ? update(ref(db, `group_members/${id}`), payload) : push(ref(db, 'group_members'), payload)).then(window.closeMemberModal).catch(fail);
+    });
 
     window.handleMonthChange = function(selectedMonth) {
       currentMonthKey = selectedMonth;
@@ -270,61 +402,17 @@
       const membersRef = ref(db, `months/${currentMonthKey}/members`);
       const partyRef = ref(db, `months/${currentMonthKey}/party_info`);
 
-      onValue(ref(db, `months/${currentMonthKey}`), seedFallbackDataIfEmpty, { onlyOnce: true });
 
       unsubscribeParty = onValue(partyRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
+        const data = snapshot.val() || {};
+        if (true) {
           document.getElementById('display-party-date').innerText = data.date || "—";
           document.getElementById('display-party-host').innerText = data.host || "—";
           document.getElementById('display-party-loc').innerText = data.location || "—";
         }
       });
 
-      unsubscribeMembers = onValue(membersRef, (snapshot) => {
-        const tbody = document.getElementById('payments-tbody');
-        tbody.innerHTML = ""; 
-        let totalSum = 0;
-        let count = 0;
-        let paidCount = 0;
-        const pendingNames = [];
-        const data = snapshot.val();
-
-        if (data) {
-          Object.keys(data).forEach((key) => {
-            count++;
-            const item = data[key];
-            const isPaid = item.status === "Paid";
-            const amountNum = parseFloat(item.amount) || 0;
-            if (isPaid) {
-              totalSum += amountNum;
-              paidCount++;
-            }
-
-            const row = document.createElement('div');
-            row.className = "p";
-            if (!isPaid) pendingNames.push(item.name);
-            row.innerHTML = `
-              <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
-              <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(item.date) : 'Paid') : 'Not paid yet'}</span></div>
-              <div class="rt"><b>₹${amountNum.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
-              <div class="acts">
-                <button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status)}" data-d="${esc(item.date || '')}" data-a="${amountNum}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>
-                <button class="ic" aria-label="Delete ${esc(item.name)}" data-k="${esc(key)}" onclick="window.deleteRecord(this.dataset.k)">🗑️</button>
-              </div>
-            `;
-            tbody.appendChild(row);
-          });
-        }
-        if (!data) {
-          tbody.innerHTML = '<div class="empty">No payments yet. Tap “Add a payment” to start. 🐱</div>';
-        }
-        document.getElementById('member-count').innerText = `${paidCount} of ${count}`;
-        document.getElementById('total-paid').innerText = `₹${totalSum.toLocaleString('en-IN')}`;
-        document.getElementById('progress-bar').style.width = (count ? Math.round(paidCount / count * 100) : 0) + '%';
-        document.getElementById('progress-title').innerText = !count ? "Let’s get started!" : (pendingNames.length ? "Almost there!" : "Everyone has paid! 🎉");
-        document.getElementById('waiting-text').innerText = !count ? "No payments added yet" : (pendingNames.length ? "Waiting on " + pendingNames.join(", ") : "All shares are in");
-      });
+      unsubscribeMembers = onValue(membersRef, (snapshot) => { monthPayments = snapshot.val() || {}; renderPayments(); });
     }
 
     // Dynamic Host Schedule Timeline Data Streamer Pipeline
@@ -374,9 +462,10 @@
     window.closeModal = function() { document.getElementById('recordModal').style.display = 'none'; };
 
     window.openPartyModal = function() {
-      document.getElementById('inputPartyDate').value = document.getElementById('display-party-date').innerText;
-      document.getElementById('inputPartyHost').value = document.getElementById('display-party-host').innerText;
-      document.getElementById('inputPartyLoc').value = document.getElementById('display-party-loc').innerText;
+      const dash=(i)=>{const t=document.getElementById(i).innerText;return t==='—'?'':t;};
+      document.getElementById('inputPartyDate').value = dash('display-party-date');
+      document.getElementById('inputPartyHost').value = dash('display-party-host');
+      document.getElementById('inputPartyLoc').value = dash('display-party-loc');
       document.getElementById('partyModal').style.display = 'flex';
     };
     window.closePartyModal = function() { document.getElementById('partyModal').style.display = 'none'; };
@@ -412,13 +501,13 @@
 
     window.deleteRecord = function(id) {
       if (confirm("Remove this payment?")) {
-        remove(ref(db, `months/${currentMonthKey}/members/${id}`));
+        remove(ref(db, `months/${currentMonthKey}/members/${id}`)).catch(fail);
       }
     };
 
     window.deleteScheduleEntry = function(id) {
       if (confirm("Remove this month from the host list?")) {
-        remove(ref(db, `host_schedule/${id}`));
+        remove(ref(db, `host_schedule/${id}`)).catch(fail);
       }
     };
 
@@ -428,7 +517,7 @@
         host: document.getElementById('inputPartyHost').value,
         location: document.getElementById('inputPartyLoc').value
       };
-      set(ref(db, `months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal);
+      set(ref(db, `months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal).catch(fail);
     });
 
     document.getElementById('btnSaveSchedule').addEventListener('click', () => {
@@ -441,9 +530,9 @@
       };
       if(!payload.code || !payload.host) return alert("Please add the host name and a sort code (like 2026_07).");
       if(id) {
-        update(ref(db, `host_schedule/${id}`), payload).then(window.closeScheduleModal);
+        update(ref(db, `host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
       } else {
-        push(ref(db, 'host_schedule'), payload).then(window.closeScheduleModal);
+        push(ref(db, 'host_schedule'), payload).then(window.closeScheduleModal).catch(fail);
       }
     });
 
@@ -455,13 +544,8 @@
         date: document.getElementById('memberDate').value,
         amount: parseFloat(document.getElementById('memberAmount').value) || 0
       };
-      if (!payload.name) return alert("Please add your friend’s name.");
-      const targetRef = ref(db, `months/${currentMonthKey}/members`);
-      if (id) {
-        update(ref(db, `months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal);
-      } else {
-        push(targetRef, payload).then(window.closeModal);
-      }
+      if (!id) return;
+      set(ref(db, `months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal).catch(fail);
     });
 
     syncDatabaseForMonth();
