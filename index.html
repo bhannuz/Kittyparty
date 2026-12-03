@@ -3,270 +3,198 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gems of Hyderabad: Kitty Management System</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- FontAwesome for Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <title>Kittyparty – Gems of Hyderabad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-    }
-    .bg-professional-green { background-color: #0a3d30; }
-    .text-professional-green { color: #0a3d30; }
-    .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
-    
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
+    :root{--bg:#f2fbf7;--card:#ffffff;--ink:#17352c;--soft:#5f7f74;--line:#d7ece4;--pri:#1fa97a;--pri-ink:#ffffff;--pri-soft:#dff5ea;--wait:#a86a00;--wait-soft:#fff0d1;--danger:#d64550;--r:14px}
+    @media (prefers-color-scheme:dark){:root{--bg:#10201b;--card:#182b25;--ink:#e9f7f1;--soft:#9bbdb0;--line:#26433a;--pri:#34c795;--pri-ink:#08261c;--pri-soft:#1c3b30;--wait:#f2c46d;--wait-soft:#3a3120;--danger:#ff7b85}}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+    button,select,input{font-family:inherit}
+    :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+    .app{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .logo{font-weight:800;font-size:22px}
+    .logo small{display:block;font-size:12px;color:var(--soft);font-weight:600}
+    .month{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
+    .tabs{display:flex;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px;margin-bottom:16px;position:sticky;top:8px;z-index:10}
+    .tabs button{flex:1;border:0;background:none;color:var(--soft);padding:10px 6px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}
+    .tabs button.on{background:var(--pri);color:var(--pri-ink)}
+    .pane{display:none}.pane.on{display:block}
+    .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+    .hero{background:var(--pri);color:var(--pri-ink);border:0;position:relative;overflow:hidden}
+    .hero .big{position:absolute;right:14px;top:8px;font-size:56px}
+    .hero small{font-weight:700;opacity:.9;font-size:13px}
+    .hero h2{margin:6px 0 8px;font-size:26px;font-weight:800}
+    .hero p{margin:3px 0;font-weight:700}
+    .btn{width:100%;border:0;border-radius:var(--r);padding:14px;margin-top:12px;font-weight:800;font-size:16px;background:var(--pri);color:var(--pri-ink);cursor:pointer}
+    .btn.light{background:#fff;color:#14604a}
+    .btn.soft{background:var(--pri-soft);color:var(--pri)}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .stat{margin-bottom:14px}
+    .stat .n{font-size:26px;font-weight:800;color:var(--pri)}
+    .stat .l{font-size:13px;color:var(--soft);font-weight:600}
+    .bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+    .bar i{display:block;height:100%;width:0;background:var(--pri);border-radius:99px;transition:width .4s}
+    .muted{font-size:14px;color:var(--soft);font-weight:600}
+    h3{margin:0 0 10px;font-size:18px;font-weight:800}
+    .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+    .tag{font-size:13px;font-weight:800;background:var(--pri-soft);color:var(--pri);padding:4px 12px;border-radius:99px}
+    .p{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+    .p:first-child{border-top:0}
+    .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--pri);color:var(--pri-ink);flex:none}
+    .g{flex:1;min-width:0}.g b{display:block;overflow-wrap:anywhere}.g span{font-size:13px;color:var(--soft)}
+    .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+    .chip{padding:4px 12px;border-radius:99px;font-size:13px;font-weight:800;white-space:nowrap}
+    .chip.ok{background:var(--pri-soft);color:var(--pri)}
+    .chip.wait{background:var(--wait-soft);color:var(--wait)}
+    .chip.soon{background:var(--line);color:var(--soft)}
+    .acts{display:flex;gap:2px;flex:none}
+    .ic{border:0;background:none;font-size:18px;padding:8px;border-radius:10px;cursor:pointer;line-height:1}
+    .ic:hover{background:var(--pri-soft)}
+    .next{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--line);margin-bottom:10px}
+    .next.now{border:2px solid var(--pri)}
+    .date{width:56px;text-align:center;border-radius:12px;background:var(--pri);color:var(--pri-ink);padding:6px 0;font-weight:800;font-size:15px;line-height:1.15;flex:none}
+    .date small{display:block;font-size:11px;font-weight:700}
+    .next:not(.now) .date{background:var(--line);color:var(--soft)}
+    .empty{padding:18px 0;text-align:center;color:var(--soft);font-weight:600}
+    .modal{display:none;position:fixed;inset:0;background:rgba(10,30,24,.55);align-items:center;justify-content:center;padding:16px;z-index:50}
+    .sheet{background:var(--card);color:var(--ink);width:100%;max-width:400px;border-radius:20px;padding:22px}
+    .sheet label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+    .sheet input,.sheet select{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:600}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .sheet .row{display:flex;gap:10px;margin-top:20px}
+    .sheet .row button{flex:1;border-radius:12px;padding:13px;font-weight:800;font-size:15px;cursor:pointer;border:0}
+    .cancel{background:var(--line);color:var(--ink)}
+    .save{background:var(--pri);color:var(--pri-ink)}
   </style>
 </head>
-<body class="text-slate-800 antialiased">
-
-  <!-- Main Top Navbar Navigation Bar -->
-  <nav class="bg-professional-green text-white px-6 py-4 shadow-sm">
-    <div class="max-w-7xl mx-auto flex justify-between items-center">
-      <div class="flex items-center space-x-3">
-        <div class="bg-amber-400 p-2 rounded-lg text-emerald-950 font-bold shadow-sm">
-          <i class="fa-solid fa-graduation-cap"></i>
-        </div>
-        <div>
-          <span class="text-base font-bold tracking-tight block">friendly Ledger</span>
-          <span class="text-[10px] text-emerald-200 tracking-wider uppercase block font-medium">Gems of Hyderabad Consortium</span>
-        </div>
-      </div>
-      
-      <div>
-        <select id="globalMonthSelector" onchange="window.handleMonthChange(this.value)" class="bg-emerald-900 text-amber-200 text-xs rounded-lg px-3 py-2 border border-emerald-700 focus:outline-none font-semibold cursor-pointer shadow-xs">
-          <option value="2026_06">June 2026</option>
-          <option value="2026_07">July 2026</option>
-          <option value="2026_08">August 2026</option>
-        </select>
-      </div>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="logo">🐱 Kittyparty<small>Gems of Hyderabad</small></div>
+      <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)">
+        <option value="2026_06">June 2026</option>
+        <option value="2026_07">July 2026</option>
+        <option value="2026_08">August 2026</option>
+      </select>
     </div>
-  </nav>
 
-  <!-- Navigation Menu Tabs (Always sticky and visible layout) -->
-  <div class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
-    <div class="max-w-7xl mx-auto flex justify-around sm:justify-start sm:space-x-8 px-4 font-semibold text-sm">
-      <button onclick="window.switchTab('home')" id="tab-btn-home" class="py-3 px-2 text-amber-600 border-b-2 border-amber-500 transition flex items-center gap-2 focus:outline-none">
-        <i class="fa-solid fa-chart-bar"></i> Overview Dashboard
-      </button>
-      <button onclick="window.switchTab('payments')" id="tab-btn-payments" class="py-3 px-2 text-slate-500 hover:text-professional-green transition flex items-center gap-2 focus:outline-none">
-        <i class="fa-solid fa-list-check"></i> Contribution Statement
-      </button>
-      <button onclick="window.switchTab('schedule')" id="tab-btn-schedule" class="py-3 px-2 text-slate-500 hover:text-professional-green transition flex items-center gap-2 focus:outline-none">
-        <i class="fa-solid fa-timeline"></i> Future Host Timeline
-      </button>
+    <div class="tabs" role="tablist">
+      <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Home</button>
+      <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
+      <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
     </div>
+
+    <!-- HOME -->
+    <section id="view-home" class="pane on">
+      <div class="card hero">
+        <div class="big" aria-hidden="true">🎂</div>
+        <small>This month’s get-together · <span id="currentSelectedMonthText">June 2026</span></small>
+        <h2 id="display-party-host">—</h2>
+        <p>📅 <span id="display-party-date">—</span></p>
+        <p>📍 <span id="display-party-loc">—</span></p>
+        <button class="btn light" onclick="window.openPartyModal()">Change details</button>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
+        <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">friends paid</div></div>
+      </div>
+      <div class="card">
+        <b id="progress-title">Let’s get started!</b>
+        <div class="bar"><i id="progress-bar"></i></div>
+        <span class="muted" id="waiting-text">No payments added yet</span>
+        <button class="btn soft" onclick="window.switchTab('payments')">See who has paid</button>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section id="view-payments" class="pane">
+      <div class="card">
+        <div class="head"><h3>Who has paid</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
+        <div id="payments-tbody"></div>
+      </div>
+      <button class="btn" style="margin-top:0" onclick="window.openModal()">+ Add a payment</button>
+    </section>
+
+    <!-- HOSTS -->
+    <section id="view-schedule" class="pane">
+      <h3 style="margin:4px 2px 12px">Who hosts when</h3>
+      <div id="schedule-timeline-container"></div>
+      <button class="btn soft" onclick="window.openScheduleModal()">+ Add a month</button>
+    </section>
   </div>
 
-  <!-- Main Content Body -->
-  <main class="max-w-7xl mx-auto px-4 py-6">
-    
-    <!-- Meta Dynamic Title Header Section Component -->
-    <div class="mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Financial Status Report</h1>
-        <p class="text-xs text-slate-500 mt-0.5 font-medium flex items-center gap-1">
-          <i class="fa-solid fa-calendar text-amber-500"></i> Reporting Cycle Block: <span id="currentSelectedMonthText" class="font-bold text-slate-700 underline">June 2026</span>
-        </p>
-      </div>
-      <button onclick="window.openModal()" class="w-full sm:w-auto bg-professional-green hover:bg-opacity-95 text-white font-semibold py-2 px-4 rounded-lg text-xs flex items-center justify-center shadow-sm transition">
-        <i class="fa-solid fa-plus mr-1.5"></i> Post Member Audit Entry
-      </button>
-    </div>
-
-    <!-- TAB VIEW 1: HOME OVERVIEW (CARDS MINIMAL ARCHITECTURE) -->
-    <div id="view-home" class="tab-content active">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <!-- CARD A: Host Allocation Module Card -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs relative overflow-hidden flex flex-col justify-between">
-          <div>
-            <div class="flex justify-between items-center mb-3">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-user-tie text-professional-green"></i> Assigned Monthly Host</h2>
-              <button onclick="window.openPartyModal()" class="text-[11px] text-professional-green font-bold bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-md transition"><i class="fa-solid fa-pen-to-square"></i> Modify</button>
-            </div>
-            <div class="space-y-2.5 text-xs bg-slate-50 p-3.5 rounded-lg border border-slate-100">
-              <div class="flex justify-between"><span class="text-slate-500">Scheduled Date:</span><span class="font-bold text-slate-900" id="display-party-date">—</span></div>
-              <div class="flex justify-between"><span class="text-slate-500">Beneficiary Host:</span><span class="font-bold text-professional-green text-sm" id="display-party-host">—</span></div>
-              <div class="flex flex-col pt-2 border-t border-dashed border-slate-200">
-                <span class="text-slate-400 font-medium mb-0.5">Assigned Venue:</span>
-                <span class="font-semibold text-slate-700" id="display-party-loc">—</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- CARD B: Financial Collection Summary Progress Card -->
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs relative overflow-hidden flex flex-col justify-between">
-          <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5"><i class="fa-solid fa-chart-line text-professional-green"></i> Resource Summary</h2>
-            <div class="bg-emerald-50/40 p-4 rounded-lg border border-emerald-100 text-center space-y-1">
-              <p class="text-xs font-semibold text-emerald-800" id="member-count">Settled Count: 0 / 0</p>
-              <h3 class="text-2xl font-black text-professional-green" id="total-paid">₹0</h3>
-              <p class="text-[10px] text-slate-400 font-medium">Aggregated Funds Allocated to Beneficiary</p>
-            </div>
-          </div>
-          <button onclick="window.switchTab('payments')" class="w-full mt-3 bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold py-2 rounded-lg text-xs text-center transition">
-            View Statement Audit Ledger <i class="fa-solid fa-arrow-right ml-1"></i>
-          </button>
-        </div>
-
-        <!-- CARD C: Institutional Educational Framework Guide -->
-        <div class="bg-gradient-to-br from-slate-900 to-professional-green text-white rounded-xl p-5 shadow-xs relative overflow-hidden flex flex-col justify-center">
-          <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-1.5">Consortium Operational Protocol</h3>
-          <p class="text-xs text-emerald-100/90 leading-relaxed font-normal">
-            The system acts as a rolling fiscal pool. Each monthly cycle routes structural share allocations cleanly into the designated beneficiary node. Use the metrics view panel to track clearance statements.
-          </p>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- TAB VIEW 2: STATEMENTS AUDIT LEDGER LIST -->
-    <div id="view-payments" class="tab-content">
-      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-        <div class="border-b border-slate-100 pb-3 mb-4 flex justify-between items-center">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Contribution Clearing Ledger</h2>
-            <p class="text-xs text-slate-400">Verifiable transactional checklist entries for accounting.</p>
-          </div>
-          <span id="tableMonthTitle" class="text-xs bg-amber-50 text-amber-800 font-bold px-3 py-1 rounded-md border border-amber-200">June 2026</span>
-        </div>
-
-        <div class="overflow-x-auto border border-slate-100 rounded-lg">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="font-bold text-slate-500 bg-slate-50 border-b border-slate-100">
-                <th class="p-3">Consortium Member</th>
-                <th class="p-3 text-center">Audit Status</th>
-                <th class="p-3">Timestamp Date</th>
-                <th class="p-3 text-right">Settled Share</th>
-                <th class="p-3 text-center">Data Controls</th>
-              </tr>
-            </thead>
-            <tbody id="payments-tbody" class="divide-y divide-slate-100 font-medium text-slate-600"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB VIEW 3: PROFESSIONAL FUTURE TIMELINE MATRIX OVERLAY PANEL -->
-    <div id="view-schedule" class="tab-content">
-      <div class="max-w-3xl mx-auto bg-white rounded-xl p-6 border border-slate-200 shadow-xs">
-        <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-6">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Future Hosting Rotational Roadmap</h2>
-            <p class="text-xs text-slate-400">Chronological list mapping out active and upcoming monthly host allocations.</p>
-          </div>
-          <button onclick="window.openScheduleModal()" class="text-xs font-semibold bg-professional-green text-white py-1.5 px-3 rounded-md shadow-xs hover:bg-opacity-95"><i class="fa-solid fa-plus mr-1"></i> Add / Edit Timeline</button>
-        </div>
-
-        <!-- Timeline Tree Interface Elements Output Container -->
-        <div class="relative border-l-2 border-slate-200 ml-4 space-y-6" id="schedule-timeline-container">
-          <!-- Populated in realtime from host_schedule key partition natively -->
-        </div>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- MODAL A: Transaction Entry Dialog Overlay Container -->
-  <div id="recordModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 backdrop-blur-xs">
-    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl relative border border-slate-100">
-      <h3 class="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2" id="modalTitle">Post Transaction</h3>
+  <!-- Payment form -->
+  <div id="recordModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="modalTitle">Add a payment</h3>
       <input type="hidden" id="memberId">
-      
-      <div class="space-y-3.5 text-xs font-medium">
+      <label for="memberName">Friend’s name</label>
+      <input type="text" id="memberName" placeholder="e.g. Priya">
+      <div class="two">
         <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Member Profile Name</label>
-          <input type="text" id="memberName" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50 text-slate-800">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-400 uppercase mb-1">Clearance Status</label>
-            <select id="memberStatus" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50 font-bold text-slate-800">
-              <option value="Paid">Cleared</option>
-              <option value="Pending">Outstanding</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-400 uppercase mb-1">Contributed share (₹)</label>
-            <input type="number" id="memberAmount" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50 text-slate-800">
-          </div>
+          <label for="memberAmount">Amount (₹)</label>
+          <input type="number" id="memberAmount" placeholder="12000">
         </div>
         <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Clearance Timestamp</label>
-          <input type="text" id="memberDate" placeholder="e.g., 06/15" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50 text-slate-800">
+          <label for="memberStatus">Status</label>
+          <select id="memberStatus"><option value="Paid">Paid</option><option value="Pending">Waiting</option></select>
         </div>
       </div>
-
-      <div class="flex justify-end space-x-2 mt-5 pt-3 border-t border-slate-100 text-xs font-bold">
-        <button onclick="window.closeModal()" class="px-3 py-2 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">Cancel</button>
-        <button id="btnSave" class="px-3 py-2 bg-professional-green text-white rounded-lg">Save Audit Entry</button>
+      <label for="memberDate">Date paid</label>
+      <input type="text" id="memberDate" placeholder="e.g. 06/15">
+      <div class="row">
+        <button class="cancel" onclick="window.closeModal()">Cancel</button>
+        <button class="save" id="btnSave">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL B: Host Configuration Overlay Window Box -->
-  <div id="partyModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 backdrop-blur-xs">
-    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl relative border border-slate-100">
-      <h3 class="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2">Modify Host Parameters</h3>
-      <div class="space-y-3.5 text-xs font-medium">
-        <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Party Event Date</label>
-          <input type="text" id="inputPartyDate" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Target Host Assignment</label>
-          <input type="text" id="inputPartyHost" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Assigned Venue Location</label>
-          <input type="text" id="inputPartyLoc" class="w-full border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-professional-green bg-slate-50">
-        </div>
-      </div>
-      <div class="flex justify-end space-x-2 mt-5 pt-3 border-t border-slate-100 text-xs font-bold">
-        <button onclick="window.closePartyModal()" class="px-3 py-2 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">Cancel</button>
-        <button id="btnSaveParty" class="px-3 py-2 bg-professional-green text-white rounded-lg">Save Properties</button>
+  <!-- Party form -->
+  <div id="partyModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3>Party details</h3>
+      <label for="inputPartyHost">Who is hosting?</label>
+      <input type="text" id="inputPartyHost" placeholder="e.g. Megha Sharma">
+      <label for="inputPartyDate">When?</label>
+      <input type="text" id="inputPartyDate" placeholder="e.g. Sat, June 20 · 4:00 PM">
+      <label for="inputPartyLoc">Where?</label>
+      <input type="text" id="inputPartyLoc" placeholder="e.g. The Glasshouse, Jubilee Hills">
+      <div class="row">
+        <button class="cancel" onclick="window.closePartyModal()">Cancel</button>
+        <button class="save" id="btnSaveParty">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL C: Future Schedule Schedule Management Window overlay box -->
-  <div id="scheduleModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 backdrop-blur-xs">
-    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl relative border border-slate-100">
-      <h3 class="text-sm font-bold text-slate-900 mb-3 border-b border-slate-100 pb-2">Add/Edit Future Host Entry</h3>
+  <!-- Host month form -->
+  <div id="scheduleModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3>Host for a month</h3>
       <input type="hidden" id="scheduleEntryId">
-      
-      <div class="space-y-3.5 text-xs font-medium">
+      <label for="schedHostName">Host name</label>
+      <input type="text" id="schedHostName" placeholder="e.g. Priya Gupta">
+      <div class="two">
         <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Timeline Sorting Code</label>
-          <input type="text" id="schedCode" placeholder="e.g., 2026_07" class="w-full border border-slate-200 rounded-lg p-2.5 bg-slate-50">
+          <label for="schedMonthText">Month</label>
+          <input type="text" id="schedMonthText" placeholder="July 2026">
         </div>
         <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Month Display Text</label>
-          <input type="text" id="schedMonthText" placeholder="e.g., July 2026" class="w-full border border-slate-200 rounded-lg p-2.5 bg-slate-50">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Future Host Name</label>
-          <input type="text" id="schedHostName" placeholder="e.g., Priya Gupta" class="w-full border border-slate-200 rounded-lg p-2.5 bg-slate-50">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-400 uppercase mb-1">Rotational Phase Status</label>
-          <select id="schedStatus" class="w-full border border-slate-200 rounded-lg p-2.5 bg-slate-50 text-slate-800 font-bold">
-            <option value="Upcoming">Upcoming</option>
-            <option value="Active">Active Cycle</option>
-            <option value="Completed">Completed Cycle</option>
-          </select>
+          <label for="schedCode">Sort code</label>
+          <input type="text" id="schedCode" placeholder="2026_07">
         </div>
       </div>
-      <div class="flex justify-end space-x-2 mt-5 pt-3 border-t border-slate-100 text-xs font-bold">
-        <button onclick="window.closeScheduleModal()" class="px-3 py-2 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50">Cancel</button>
-        <button id="btnSaveSchedule" class="px-3 py-2 bg-professional-green text-white rounded-lg">Save Roadmap Entry</button>
+      <label for="schedStatus">Status</label>
+      <select id="schedStatus">
+        <option value="Upcoming">Coming up</option>
+        <option value="Active">Hosting now</option>
+        <option value="Completed">Done</option>
+      </select>
+      <div class="row">
+        <button class="cancel" onclick="window.closeScheduleModal()">Cancel</button>
+        <button class="save" id="btnSaveSchedule">Save</button>
       </div>
     </div>
   </div>
@@ -289,6 +217,7 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
     let currentMonthKey = "2026_06"; 
     let unsubscribeMembers = null;
@@ -358,6 +287,7 @@
         let totalSum = 0;
         let count = 0;
         let paidCount = 0;
+        const pendingNames = [];
         const data = snapshot.val();
 
         if (data) {
@@ -371,28 +301,29 @@
               paidCount++;
             }
 
-            const row = document.createElement('tr');
-            row.className = "border-b border-slate-100 bg-white hover:bg-slate-50/50 transition";
-            
+            const row = document.createElement('div');
+            row.className = "p";
+            if (!isPaid) pendingNames.push(item.name);
             row.innerHTML = `
-              <td class="p-3 font-semibold text-slate-800">${item.name}</td>
-              <td class="p-3 text-center">
-                <span class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide uppercase ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${isPaid ? 'Cleared' : 'Outstanding'}
-                </span>
-              </td>
-              <td class="p-3 text-slate-400 text-xs">${item.date || '—'}</td>
-              <td class="p-3 text-right font-mono font-bold text-slate-900">₹${amountNum.toLocaleString('en-IN')}</td>
-              <td class="p-3 text-center space-x-2">
-                <button onclick="window.editRecord('${key}', '${item.name}', '${item.status}', '${item.date || ''}', ${amountNum})" class="text-professional-green hover:text-amber-500 transition"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button onclick="window.deleteRecord('${key}')" class="text-rose-600 hover:text-rose-800 transition"><i class="fa-solid fa-trash-can"></i></button>
-              </td>
+              <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
+              <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(item.date) : 'Paid') : 'Not paid yet'}</span></div>
+              <div class="rt"><b>₹${amountNum.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
+              <div class="acts">
+                <button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status)}" data-d="${esc(item.date || '')}" data-a="${amountNum}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>
+                <button class="ic" aria-label="Delete ${esc(item.name)}" data-k="${esc(key)}" onclick="window.deleteRecord(this.dataset.k)">🗑️</button>
+              </div>
             `;
             tbody.appendChild(row);
           });
         }
-        document.getElementById('member-count').innerText = `Settled Profiles: ${paidCount} / Total Nodes: ${count}`;
+        if (!data) {
+          tbody.innerHTML = '<div class="empty">No payments yet. Tap “Add a payment” to start. 🐱</div>';
+        }
+        document.getElementById('member-count').innerText = `${paidCount} of ${count}`;
         document.getElementById('total-paid').innerText = `₹${totalSum.toLocaleString('en-IN')}`;
+        document.getElementById('progress-bar').style.width = (count ? Math.round(paidCount / count * 100) : 0) + '%';
+        document.getElementById('progress-title').innerText = !count ? "Let’s get started!" : (pendingNames.length ? "Almost there!" : "Everyone has paid! 🎉");
+        document.getElementById('waiting-text').innerText = !count ? "No payments added yet" : (pendingNames.length ? "Waiting on " + pendingNames.join(", ") : "All shares are in");
       });
     }
 
@@ -408,24 +339,21 @@
         
         sortedKeys.forEach(key => {
           const item = data[key];
-          let statusBadgeClass = "bg-blue-100 text-blue-800";
-          if (item.status === 'Active') statusBadgeClass = "bg-emerald-100 text-emerald-800 ring-2 ring-emerald-400/20";
-          if (item.status === 'Completed') statusBadgeClass = "bg-slate-100 text-slate-600";
-
+          const isNow = item.status === 'Active';
+          const chipClass = isNow || item.status === 'Completed' ? 'ok' : 'soon';
+          const chipText = isNow ? 'Hosting now' : (item.status === 'Completed' ? 'Done' : 'Coming up');
+          const parts = String(item.text || '').split(' ');
+          const mon = esc((parts[0] || '').slice(0, 3).toUpperCase());
+          const yr = esc(parts[1] || '');
           const point = document.createElement('div');
-          point.className = "relative pl-6 pb-2 group";
+          point.className = "next" + (isNow ? " now" : "");
           point.innerHTML = `
-            <div class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full border-2 border-white ${item.status === 'Active' ? 'bg-emerald-600 shadow-sm animate-ping' : 'bg-slate-300'} group-hover:bg-amber-500 transition"></div>
-            <div class="bg-slate-50 hover:bg-slate-100/70 transition border border-slate-200 rounded-lg p-3.5 flex justify-between items-center shadow-xs">
-              <div>
-                <span class="text-xs font-bold text-slate-400 block tracking-tight">${item.text}</span>
-                <span class="text-sm font-bold text-slate-800">${item.host}</span>
-              </div>
-              <div class="flex items-center space-x-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${statusBadgeClass}">${item.status}</span>
-                <button onclick="window.editScheduleEntry('${key}','${item.code}','${item.text}','${item.host}','${item.status}')" class="text-xs text-slate-400 hover:text-professional-green p-1"><i class="fa-solid fa-marker"></i></button>
-                <button onclick="window.deleteScheduleEntry('${key}')" class="text-xs text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash"></i></button>
-              </div>
+            <div class="date"><small>${mon}</small>${yr}</div>
+            <div class="g"><b>${esc(item.host)}</b><span>${esc(item.text)}</span></div>
+            <span class="chip ${chipClass}">${chipText}</span>
+            <div class="acts">
+              <button class="ic" aria-label="Edit ${esc(item.host)}" data-k="${esc(key)}" data-c="${esc(item.code)}" data-t="${esc(item.text)}" data-h="${esc(item.host)}" data-s="${esc(item.status)}" onclick="window.editScheduleEntry(this.dataset.k, this.dataset.c, this.dataset.t, this.dataset.h, this.dataset.s)">✏️</button>
+              <button class="ic" aria-label="Delete ${esc(item.host)}" data-k="${esc(key)}" onclick="window.deleteScheduleEntry(this.dataset.k)">🗑️</button>
             </div>
           `;
           wrapper.appendChild(point);
@@ -435,11 +363,12 @@
 
     // Window Exposure assignments
     window.openModal = function() {
-      document.getElementById('modalTitle').innerText = "Post Member Audit Entry";
+      document.getElementById('modalTitle').innerText = "Add a payment";
       document.getElementById('memberId').value = "";
       document.getElementById('memberName').value = "";
       document.getElementById('memberDate').value = "";
       document.getElementById('memberAmount').value = "";
+      document.getElementById('memberStatus').value = "Paid";
       document.getElementById('recordModal').style.display = 'flex';
     };
     window.closeModal = function() { document.getElementById('recordModal').style.display = 'none'; };
@@ -463,7 +392,7 @@
     window.closeScheduleModal = function() { document.getElementById('scheduleModal').style.display = 'none'; };
 
     window.editRecord = function(id, name, status, date, amount) {
-      document.getElementById('modalTitle').innerText = "Edit Audit Statement Entry";
+      document.getElementById('modalTitle').innerText = "Edit payment";
       document.getElementById('memberId').value = id;
       document.getElementById('memberName').value = name;
       document.getElementById('memberStatus').value = status;
@@ -482,13 +411,13 @@
     };
 
     window.deleteRecord = function(id) {
-      if (confirm("Permanently drop this ledger audit entry?")) {
+      if (confirm("Remove this payment?")) {
         remove(ref(db, `months/${currentMonthKey}/members/${id}`));
       }
     };
 
     window.deleteScheduleEntry = function(id) {
-      if (confirm("Remove this host node from the rotation roadmap timeline?")) {
+      if (confirm("Remove this month from the host list?")) {
         remove(ref(db, `host_schedule/${id}`));
       }
     };
@@ -510,7 +439,7 @@
         host: document.getElementById('schedHostName').value,
         status: document.getElementById('schedStatus').value
       };
-      if(!payload.code || !payload.host) return alert("All fields are required.");
+      if(!payload.code || !payload.host) return alert("Please add the host name and a sort code (like 2026_07).");
       if(id) {
         update(ref(db, `host_schedule/${id}`), payload).then(window.closeScheduleModal);
       } else {
@@ -526,7 +455,7 @@
         date: document.getElementById('memberDate').value,
         amount: parseFloat(document.getElementById('memberAmount').value) || 0
       };
-      if (!payload.name) return alert("Name field cannot be left empty.");
+      if (!payload.name) return alert("Please add your friend’s name.");
       const targetRef = ref(db, `months/${currentMonthKey}/members`);
       if (id) {
         update(ref(db, `months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal);
@@ -541,14 +470,10 @@
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(targetTabId) {
-      document.querySelectorAll('.tab-content').forEach(view => view.classList.remove('active'));
-      document.querySelectorAll('button').forEach(btn => {
-        if(btn.id && btn.id.startsWith('tab-btn-')) {
-           btn.className = "py-3 px-2 text-slate-500 hover:text-professional-green transition flex items-center gap-2 focus:outline-none";
-        }
-      });
-      document.getElementById(`tab-btn-${targetTabId}`).className = "py-3 px-2 text-amber-600 border-b-2 border-amber-500 transition flex items-center gap-2 focus:outline-none font-bold";
-      document.getElementById(`view-${targetTabId}`).classList.add('active');
+      document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
+      document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
+      document.getElementById('view-' + targetTabId).classList.add('on');
+      document.getElementById('tab-btn-' + targetTabId).classList.add('on');
     };
   </script>
 </body>
