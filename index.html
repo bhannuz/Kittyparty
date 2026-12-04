@@ -126,6 +126,8 @@
     details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:'▾';color:var(--soft)}details.acc[open]>summary::after{content:'▴'}
     details.acc>*:not(summary){margin-left:12px;margin-right:12px}details.acc[open]{padding-bottom:12px}
     details.acc .card{border:0;padding:0;margin-bottom:8px}
+    .logo small{font-size:11px;font-weight:700;color:var(--soft);letter-spacing:.3px}
+    .logo #partyTitle{display:block;font-size:22px;font-weight:800;line-height:1.1;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   </style>
 </head>
 <body class="locked">
@@ -158,7 +160,7 @@
   </div>
   <div class="app">
     <div class="top">
-      <div class="logo"><img src="icons/icon-192.png" alt=""><div>Meet Treat<small>Your Event Partner</small></div></div>
+      <div class="logo"><img src="icons/icon-192.png" alt=""><div><small>Meet Treat</small><span id="partyTitle">My party</span></div></div>
       <div class="tools">
         <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
         <div class="profile">
@@ -189,7 +191,7 @@
     </section>
 
     <!-- PAYMENTS -->
-    <details id="view-payments" class="pane acc"><summary>👥 Members &amp; payments</summary>
+    <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
       <div class="card">
         <div class="head"><h3>Members &amp; payments</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
         <div id="payments-tbody"></div>
@@ -198,7 +200,7 @@
     </details>
 
     <!-- EXPENSES -->
-    <details id="view-expenses" class="pane acc"><summary>🧾 Splits &amp; expenses</summary>
+    <details id="view-expenses" class="pane acc on"><summary>🧾 Splits &amp; expenses</summary>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <button class="btn" style="margin:0 0 16px" onclick="window.openExpModal()">+ Add expense</button>
       <h3 style="margin:4px 2px 10px">Items</h3>
@@ -229,7 +231,7 @@
     </section>
 
     <!-- HOSTS -->
-    <details id="view-schedule" class="pane acc"><summary>📅 Host schedule</summary>
+    <details id="view-schedule" class="pane acc on"><summary>📅 Host schedule</summary>
       <h3 style="margin:4px 2px 12px">Who hosts when</h3>
       <div id="schedule-timeline-container"></div>
       <button class="btn soft" onclick="window.openScheduleModal()">+ Add a month</button>
@@ -416,7 +418,7 @@
         const cur = parties[PID];
         if (S0.role !== 'admin' && (!cur || (cur.code !== S0.code && cur.manageCode !== S0.code))) return window.doLogout();
         if (S0.role === 'admin' && !parties.main && snap.exists !== undefined) set(ref(db, 'parties/main'), { name: 'Main group', type: 'Kitty party', code: rnd(), manageCode: rnd(), created: new Date().toISOString() }).catch(() => {});
-        const sm = document.querySelector('.logo small'); if (sm && cur) sm.innerText = cur.name;
+        const sm = document.getElementById('partyTitle'); if (sm && cur) { sm.innerText = cur.name; document.title = cur.name + ' · Meet Treat'; }
       }
       renderParties();
     });
