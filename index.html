@@ -130,6 +130,8 @@
     .logo #partyTitle{display:block;font-size:22px;font-weight:800;line-height:1.1;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .logo .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     #tableMonthTitle,#currentSelectedMonthText{display:none}
+    [hidden]{display:none!important}
+    @media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:0;border-width:1.5px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:40}.app{padding-bottom:88px}}
   </style>
 </head>
 <body class="locked">
@@ -190,7 +192,7 @@
         <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
         <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">friends paid</div></div>
       </div>
-      <div class="card">
+      <div class="card" hidden>
         <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
         <div class="bar"><i id="progress-bar"></i></div>
         <span class="muted" id="waiting-text">No payments added yet</span>
@@ -198,13 +200,14 @@
     </section>
 
     <!-- PAYMENTS -->
-    <section id="view-payments" class="pane on">
+    <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
       <div class="card">
-        <div class="head"><h3>Members &amp; payments</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
+        <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
       </div>
-      <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
-    </section>
+      
+    </details>
+    <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
 
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
