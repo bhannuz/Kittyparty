@@ -90,8 +90,9 @@
     #login .sheet{max-width:380px;text-align:center;border:1.5px solid var(--line)}#login img{width:84px;height:84px;border-radius:22px}
     #loginErr{color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0}
     body.locked .app{display:none}body.locked #login{display:flex}
-    body:not(.admin) .adm,body:not(.admin) .ic,body:not(.admin) [onclick*="openMemberModal"],body:not(.admin) [onclick*="openPartyModal"],body:not(.admin) [onclick*="openScheduleModal"],body:not(.admin) [onclick*="openModal"]{display:none!important}
-    .crow{display:grid;gap:10px;grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:14px}@media(max-width:600px){.crow{grid-template-columns:1fr}}
+    body:not(.admin) .adm{display:none!important}
+    body:not(.edit) .ic,body:not(.edit) [onclick*="openMemberModal"],body:not(.edit) [onclick*="openPartyModal"],body:not(.edit) [onclick*="openScheduleModal"],body:not(.edit) [onclick*="shareParty"],body:not(.edit) [onclick*="renameParty"],body:not(.edit) [onclick*="openModal"]{display:none!important}
+    .crow{display:grid;gap:10px;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;margin-bottom:14px}@media(max-width:600px){.crow{grid-template-columns:1fr}}
     .crow .btn{margin:0}
   </style>
 </head>
@@ -100,7 +101,7 @@
     <div class="sheet">
       <img src="icons/icon-192.png" alt="">
       <h3 style="margin-top:12px">Meet Treat</h3>
-      <p class="muted">Enter the group code to continue</p>
+      <p class="muted">Enter your code to continue.<br>New here? Enter any 4-digit number to start your own party.</p>
       <input type="password" id="loginCode" placeholder="Group code" autocomplete="current-password" onkeydown="if(event.key==='Enter')window.doLogin()">
       <p id="loginErr"></p>
       <div class="row"><button class="save" onclick="window.doLogin()">Enter</button></div>
@@ -111,6 +112,8 @@
       <div class="logo"><img src="icons/icon-192.png" alt=""><div>Meet Treat<small>Your Event Partner</small></div></div>
       <div class="tools">
         <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
+        <button class="tbtn" onclick="window.shareParty()">🔗 Share</button>
+        <button class="tbtn" onclick="window.renameParty()">✏️ Name</button>
         <button class="tbtn" onclick="window.doLogout()">Log out</button>
       </div>
     </div>
@@ -120,7 +123,7 @@
       <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
       <button id="tab-btn-members" onclick="window.switchTab('members')">Members</button>
       <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
-      <button id="tab-btn-codes" class="adm" onclick="window.switchTab('codes')">Codes</button>
+      <button id="tab-btn-codes" class="adm" onclick="window.switchTab('codes')">Parties</button>
     </div>
 
     <!-- HOME -->
@@ -161,13 +164,14 @@
       <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
     </section>
 
-    <!-- CODES (admin) -->
+    <!-- PARTIES (admin) -->
     <section id="view-codes" class="pane">
-      <h3 style="margin:4px 2px 12px">Login codes</h3>
+      <h3 style="margin:4px 2px 12px">Parties &amp; events</h3>
       <div class="crow">
-        <div><label for="cLabel">Name / label</label><input type="text" id="cLabel" placeholder="e.g. Priya"></div>
-        <div><label for="cCode">Code (blank = auto)</label><input type="text" id="cCode" placeholder="e.g. PRIYA16"></div>
-        <button class="btn" onclick="window.createCode()">+ Create code</button>
+        <div><label for="cLabel">Party / event name</label><input type="text" id="cLabel" placeholder="e.g. Sunday Kitty Group"></div>
+        <div><label for="cType">Type</label><select id="cType"><option>Kitty party</option><option>Family get-together</option><option>Event</option><option>Other</option></select></div>
+        <div><label for="cCode">Member code (blank = auto)</label><input type="text" id="cCode" placeholder="e.g. SUN2026"></div>
+        <button class="btn" onclick="window.createCode()">+ Create</button>
       </div>
       <div id="codes-list" class="grid"></div>
     </section>
@@ -271,7 +275,7 @@
   <script>
     var SKEY="mt_session";
     function sess(){ try{ var s=JSON.parse(localStorage.getItem(SKEY)); return s&&Date.now()<s.exp?s:null; }catch(x){ return null; } }
-    window.applySession=function(s){ document.body.classList.remove('locked'); if(s.role==='admin') document.body.classList.add('admin'); };
+    window.applySession=function(s){ document.body.classList.remove('locked'); if(s.role==='admin') document.body.classList.add('admin'); if(s.role==='admin'||s.role==='manager') document.body.classList.add('edit'); };
     window.doLogout=function(){ try{ localStorage.removeItem(SKEY); }catch(x){} location.href=location.pathname; };
     (function(){ var s=sess(); if(s) window.applySession(s); })();
   </script>
@@ -295,14 +299,27 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const ADMIN_CODE = "AK16", SDAYS = 10, SKEY = "mt_session";
-    const saveSession = (role, code) => { try { localStorage.setItem(SKEY, JSON.stringify({ role, code, exp: Date.now() + SDAYS * 864e5 })); } catch (x) {} };
+    const S0 = (() => { try { const x = JSON.parse(localStorage.getItem(SKEY)); return x && Date.now() < x.exp ? x : null; } catch (e) { return null; } })();
+    const PID = S0 && S0.role !== 'admin' ? S0.pid : (localStorage.getItem('mt_pid') || 'main');
+    const dref = (p) => ref(db, (PID === 'main' ? '' : `pdata/${PID}/`) + p);
+    const rnd = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+    const saveSession = (o) => { try { localStorage.setItem(SKEY, JSON.stringify(Object.assign({ exp: Date.now() + SDAYS * 864e5 }, o))); } catch (x) {} };
     async function login(code) {
       code = (code || '').trim(); if (!code) return false;
-      if (code.toLowerCase() === ADMIN_CODE.toLowerCase()) { saveSession('admin', ADMIN_CODE); window.applySession({ role: 'admin' }); return true; }
+      const lc = code.toLowerCase();
+      if (lc === ADMIN_CODE.toLowerCase()) { saveSession({ role: 'admin' }); location.href = location.pathname; return true; }
       try {
-        const all = (await get(ref(db, 'access_codes'))).val() || {};
-        const k = Object.keys(all).find(k => String(all[k].code).toLowerCase() === code.toLowerCase());
-        if (k) { update(ref(db, `access_codes/${k}`), { lastLogin: new Date().toISOString() }).catch(() => {}); saveSession('member', all[k].code); window.applySession({ role: 'member' }); return true; }
+        const all = (await get(ref(db, 'parties'))).val() || {};
+        for (const k of Object.keys(all)) {
+          const p = all[k], role = String(p.manageCode || '').toLowerCase() === lc ? 'manager' : (String(p.code || '').toLowerCase() === lc ? 'member' : null);
+          if (role) { await update(ref(db, `parties/${k}`), { lastLogin: new Date().toISOString() }).catch(() => {}); saveSession({ role, pid: k, code }); location.href = location.pathname; return true; }
+        }
+        if (/^\d{4,8}$/.test(code)) {
+          const used = (c) => Object.values(all).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
+          let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
+          const r = await push(ref(db, 'parties'), { name: 'My party', type: 'Kitty party', code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
+          saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname; return true;
+        }
       } catch (e) { document.getElementById('loginErr').innerText = 'Cannot reach database: ' + e.message; return null; }
       return false;
     }
@@ -310,36 +327,51 @@
     (async () => {
       const p = new URLSearchParams(location.search).get('code');
       if (p) { await login(p); history.replaceState(null, '', location.pathname); }
-      try { const r = JSON.parse(localStorage.getItem(SKEY) || 'null');
-        if (r && r.role === 'member') { const all = (await get(ref(db, 'access_codes'))).val() || {}; if (!Object.values(all).some(c => c.code === r.code)) window.doLogout(); } } catch (e) {}
     })();
-
-    let codes = {};
-    function renderCodes() {
-      const l = document.getElementById('codes-list'); l.innerHTML = `<div class="p"><div class="av">★</div><div class="g"><b>Admin code: ${ADMIN_CODE}</b><span>Full access · can create codes</span></div></div>`;
-      Object.keys(codes).forEach(k => {
-        const c = codes[k], row = document.createElement('div'); row.className = 'p';
-        const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-        row.innerHTML = `<div class="av">${esc((c.label || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.label)} · ${esc(c.code)}</b><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
-          <div class="acts"><button class="ic" style="display:inline-block!important" data-c="${esc(c.code)}" onclick="window.shareCode(this.dataset.c)">🔗</button><button class="ic" style="display:inline-block!important" data-k="${esc(k)}" onclick="window.deleteCode(this.dataset.k)">🗑️</button></div>`;
+    let parties = {};
+    onValue(ref(db, 'parties'), (snap) => {
+      parties = snap.val() || {};
+      if (S0) {
+        const cur = parties[PID];
+        if (S0.role !== 'admin' && (!cur || (cur.code !== S0.code && cur.manageCode !== S0.code))) return window.doLogout();
+        if (S0.role === 'admin' && !parties.main && snap.exists !== undefined) set(ref(db, 'parties/main'), { name: 'Main group', type: 'Kitty party', code: rnd(), manageCode: rnd(), created: new Date().toISOString() }).catch(() => {});
+        const sm = document.querySelector('.logo small'); if (sm && cur) sm.innerText = cur.name;
+      }
+      renderParties();
+    });
+    function renderParties() {
+      const l = document.getElementById('codes-list'); l.innerHTML = '';
+      const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+      Object.keys(parties).forEach(k => {
+        const c = parties[k], row = document.createElement('div'); row.className = 'p'; row.style.flexWrap = 'wrap';
+        row.innerHTML = `<div class="av">${esc((c.name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.name)}${k === PID ? ' · viewing' : ''}</b><span>${esc(c.type || '')} · Member code: <b>${esc(c.code)}</b> · Organiser code: <b>${esc(c.manageCode)}</b></span><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
+          <div class="acts" style="flex-wrap:wrap">${k !== PID ? `<button class="ic" title="Open" data-k="${esc(k)}" onclick="window.openParty(this.dataset.k)">📂</button>` : ''}<button class="ic" title="Share member link" data-c="${esc(c.code)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">🔗</button><button class="ic" title="Share organiser link" data-c="${esc(c.manageCode)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">✏️🔗</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteCode(this.dataset.k)">🗑️</button></div>`;
         l.appendChild(row);
       });
     }
-    onValue(ref(db, 'access_codes'), (snap) => { codes = snap.val() || {}; renderCodes(); });
+    window.openParty = (id) => { localStorage.setItem('mt_pid', id); location.reload(); };
     window.createCode = function() {
-      const label = document.getElementById('cLabel').value.trim(); let code = document.getElementById('cCode').value.trim();
-      if (!label) return alert('Add a name/label.');
-      if (!code) code = Math.random().toString(36).slice(2, 8).toUpperCase();
-      if (code.toLowerCase() === ADMIN_CODE.toLowerCase() || Object.values(codes).some(c => String(c.code).toLowerCase() === code.toLowerCase())) return alert('That code already exists.');
-      push(ref(db, 'access_codes'), { label, code, created: new Date().toISOString() }).then(() => { document.getElementById('cLabel').value = ''; document.getElementById('cCode').value = ''; }).catch(fail);
+      const name = document.getElementById('cLabel').value.trim(); let code = document.getElementById('cCode').value.trim();
+      if (!name) return alert('Add a party / event name.');
+      if (!code) code = rnd();
+      const taken = (c) => c.toLowerCase() === ADMIN_CODE.toLowerCase() || Object.values(parties).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
+      if (taken(code)) return alert('That code already exists.');
+      let mc = rnd(); while (taken(mc) || mc === code) mc = rnd();
+      push(ref(db, 'parties'), { name, type: document.getElementById('cType').value, code, manageCode: mc, created: new Date().toISOString() }).then(() => { document.getElementById('cLabel').value = ''; document.getElementById('cCode').value = ''; }).catch(fail);
     };
-    window.deleteCode = (id) => { if (confirm('Delete this code? That person will be logged out.')) remove(ref(db, `access_codes/${id}`)).catch(fail); };
-    window.shareCode = function(code) {
-      const url = location.origin + location.pathname + '?code=' + encodeURIComponent(code), text = 'Meet Treat – open this link:\n' + url;
+    window.deleteCode = (id) => {
+      if (id === 'main') return alert('The main group cannot be deleted.');
+      if (id === PID) return alert('Open another party first.');
+      if (confirm('Delete this party and ALL its members, payments and hosts?')) { remove(ref(db, `parties/${id}`)).catch(fail); remove(ref(db, `pdata/${id}`)).catch(fail); }
+    };
+    window.shareCode = function(code, name) {
+      const url = location.origin + location.pathname + '?code=' + encodeURIComponent(code), text = 'Meet Treat – ' + name + '\nOpen this link:\n' + url;
       if (navigator.share) navigator.share({ title: 'Meet Treat', text }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => alert('Link copied'));
       else prompt('Copy this link', url);
     };
+    window.shareParty = () => { const p = parties[PID]; if (p) window.shareCode(p.code, p.name); };
+    window.renameParty = () => { const p = parties[PID] || {}, n = prompt('Party / event name', p.name || ''); if (n && n.trim()) update(ref(db, `parties/${PID}`), { name: n.trim() }).catch(fail); };
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
     let currentMonthKey = "2026_06"; 
@@ -391,7 +423,7 @@
       document.getElementById('waiting-text').innerText = !count ? "No members added yet" : (pending.length ? "Waiting on " + pending.join(", ") : "All shares are in");
     }
 
-    onValue(ref(db, 'group_members'), (snap) => {
+    onValue(dref('group_members'), (snap) => {
       groupMembers = snap.val() || {};
       const list = document.getElementById('members-list'); list.innerHTML = "";
       const keys = Object.keys(groupMembers);
@@ -422,13 +454,13 @@
       document.getElementById('memberModal').style.display = 'flex';
     };
     window.deleteMember = function(id) {
-      if (confirm("Remove this member?")) remove(ref(db, `group_members/${id}`)).catch(fail);
+      if (confirm("Remove this member?")) remove(dref(`group_members/${id}`)).catch(fail);
     };
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
       const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0 };
       if (!payload.name) return alert("Please add the member’s name.");
-      (id ? update(ref(db, `group_members/${id}`), payload) : push(ref(db, 'group_members'), payload)).then(window.closeMemberModal).catch(fail);
+      (id ? update(dref(`group_members/${id}`), payload) : push(dref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
     });
 
     window.handleMonthChange = function(selectedMonth) {
@@ -444,8 +476,8 @@
       if (unsubscribeMembers) unsubscribeMembers();
       if (unsubscribeParty) unsubscribeParty();
 
-      const membersRef = ref(db, `months/${currentMonthKey}/members`);
-      const partyRef = ref(db, `months/${currentMonthKey}/party_info`);
+      const membersRef = dref(`months/${currentMonthKey}/members`);
+      const partyRef = dref(`months/${currentMonthKey}/party_info`);
 
 
       unsubscribeParty = onValue(partyRef, (snapshot) => {
@@ -461,7 +493,7 @@
     }
 
     // Dynamic Host Schedule Timeline Data Streamer Pipeline
-    onValue(ref(db, 'host_schedule'), (snapshot) => {
+    onValue(dref('host_schedule'), (snapshot) => {
       const wrapper = document.getElementById('schedule-timeline-container');
       wrapper.innerHTML = "";
       const data = snapshot.val();
@@ -546,13 +578,13 @@
 
     window.deleteRecord = function(id) {
       if (confirm("Remove this payment?")) {
-        remove(ref(db, `months/${currentMonthKey}/members/${id}`)).catch(fail);
+        remove(dref(`months/${currentMonthKey}/members/${id}`)).catch(fail);
       }
     };
 
     window.deleteScheduleEntry = function(id) {
       if (confirm("Remove this month from the host list?")) {
-        remove(ref(db, `host_schedule/${id}`)).catch(fail);
+        remove(dref(`host_schedule/${id}`)).catch(fail);
       }
     };
 
@@ -562,7 +594,7 @@
         host: document.getElementById('inputPartyHost').value,
         location: document.getElementById('inputPartyLoc').value
       };
-      set(ref(db, `months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal).catch(fail);
+      set(dref(`months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal).catch(fail);
     });
 
     document.getElementById('btnSaveSchedule').addEventListener('click', () => {
@@ -575,9 +607,9 @@
       };
       if(!payload.code || !payload.host) return alert("Please add the host name and a sort code (like 2026_07).");
       if(id) {
-        update(ref(db, `host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
+        update(dref(`host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
       } else {
-        push(ref(db, 'host_schedule'), payload).then(window.closeScheduleModal).catch(fail);
+        push(dref('host_schedule'), payload).then(window.closeScheduleModal).catch(fail);
       }
     });
 
@@ -590,7 +622,7 @@
         amount: parseFloat(document.getElementById('memberAmount').value) || 0
       };
       if (!id) return;
-      set(ref(db, `months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal).catch(fail);
+      set(dref(`months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal).catch(fail);
     });
 
     syncDatabaseForMonth();
