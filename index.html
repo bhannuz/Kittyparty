@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gems of Hyderabad</title>
-  <meta name="theme-color" content="#1fa97a">
+  <title>Meet Treat</title>
+  <meta name="theme-color" content="#f64f7b">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
   <style>
-    :root{--bg:#f2fbf7;--card:#ffffff;--ink:#17352c;--soft:#5f7f74;--line:#d7ece4;--pri:#1fa97a;--pri-ink:#ffffff;--pri-soft:#dff5ea;--wait:#a86a00;--wait-soft:#fff0d1;--danger:#d64550;--r:14px}
-    @media (prefers-color-scheme:dark){:root{--bg:#10201b;--card:#182b25;--ink:#e9f7f1;--soft:#9bbdb0;--line:#26433a;--pri:#34c795;--pri-ink:#08261c;--pri-soft:#1c3b30;--wait:#f2c46d;--wait-soft:#3a3120;--danger:#ff7b85}}
+    :root{--bg:#fff7f3;--card:#ffffff;--ink:#3a2230;--soft:#8a6a75;--line:#f6dcd6;--pri:#f64f7b;--pri-ink:#ffffff;--pri-soft:#ffe3ea;--wait:#a86a00;--wait-soft:#fff0d1;--danger:#d64550;--r:14px}
+    @media (prefers-color-scheme:dark){:root{--bg:#1d1217;--card:#2a1b22;--ink:#fdeef2;--soft:#c9a3af;--line:#43282f;--pri:#ff7a9b;--pri-ink:#2a0d17;--pri-soft:#47202b;--wait:#f2c46d;--wait-soft:#3a3120;--danger:#ff7b85}}
     *{box-sizing:border-box}
     body{margin:0;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;-webkit-font-smoothing:antialiased}
     button,select,input{font-family:inherit}
@@ -90,13 +90,16 @@
     #login .sheet{max-width:380px;text-align:center;border:1.5px solid var(--line)}#login img{width:84px;height:84px;border-radius:22px}
     #loginErr{color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0}
     body.locked .app{display:none}body.locked #login{display:flex}
+    body:not(.admin) .adm,body:not(.admin) .ic,body:not(.admin) [onclick*="openMemberModal"],body:not(.admin) [onclick*="openPartyModal"],body:not(.admin) [onclick*="openScheduleModal"],body:not(.admin) [onclick*="openModal"]{display:none!important}
+    .crow{display:grid;gap:10px;grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:14px}@media(max-width:600px){.crow{grid-template-columns:1fr}}
+    .crow .btn{margin:0}
   </style>
 </head>
 <body class="locked">
   <div id="login">
     <div class="sheet">
       <img src="icons/icon-192.png" alt="">
-      <h3 style="margin-top:12px">Gems of Hyderabad</h3>
+      <h3 style="margin-top:12px">Meet Treat</h3>
       <p class="muted">Enter the group code to continue</p>
       <input type="password" id="loginCode" placeholder="Group code" autocomplete="current-password" onkeydown="if(event.key==='Enter')window.doLogin()">
       <p id="loginErr"></p>
@@ -105,10 +108,9 @@
   </div>
   <div class="app">
     <div class="top">
-      <div class="logo"><img src="icons/icon-192.png" alt=""><div>Gems of Hyderabad<small>Monthly get-together</small></div></div>
+      <div class="logo"><img src="icons/icon-192.png" alt=""><div>Meet Treat<small>Your Event Partner</small></div></div>
       <div class="tools">
         <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
-        <button class="tbtn" onclick="window.shareApp()">🔗 Share</button>
         <button class="tbtn" onclick="window.doLogout()">Log out</button>
       </div>
     </div>
@@ -118,6 +120,7 @@
       <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
       <button id="tab-btn-members" onclick="window.switchTab('members')">Members</button>
       <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
+      <button id="tab-btn-codes" class="adm" onclick="window.switchTab('codes')">Codes</button>
     </div>
 
     <!-- HOME -->
@@ -156,6 +159,17 @@
       <h3 style="margin:4px 2px 12px">Group members</h3>
       <div id="members-list"></div>
       <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
+    </section>
+
+    <!-- CODES (admin) -->
+    <section id="view-codes" class="pane">
+      <h3 style="margin:4px 2px 12px">Login codes</h3>
+      <div class="crow">
+        <div><label for="cLabel">Name / label</label><input type="text" id="cLabel" placeholder="e.g. Priya"></div>
+        <div><label for="cCode">Code (blank = auto)</label><input type="text" id="cCode" placeholder="e.g. PRIYA16"></div>
+        <button class="btn" onclick="window.createCode()">+ Create code</button>
+      </div>
+      <div id="codes-list" class="grid"></div>
     </section>
 
     <!-- HOSTS -->
@@ -255,32 +269,17 @@
   </div>
 
   <script>
-    // ---- Access code (change here) ----
-    var ACCESS_CODE = "GEMS2026", SESSION_DAYS = 10, KEY = "gems_session";
-    function unlocked(){ try{ var e=+localStorage.getItem(KEY); return e && Date.now()<e; }catch(x){ return false; } }
-    function unlock(){ try{ localStorage.setItem(KEY, String(Date.now()+SESSION_DAYS*864e5)); }catch(x){} document.body.classList.remove('locked'); }
-    window.doLogin = function(){
-      var v=document.getElementById('loginCode').value.trim();
-      if(v.toLowerCase()===ACCESS_CODE.toLowerCase()) unlock(); else document.getElementById('loginErr').innerText='Wrong code, try again';
-    };
-    window.doLogout = function(){ try{ localStorage.removeItem(KEY); }catch(x){} location.href=location.pathname; };
-    window.shareApp = function(){
-      var url=location.origin+location.pathname+'?code='+encodeURIComponent(ACCESS_CODE), text='Gems of Hyderabad – open this link:\n'+url;
-      if(navigator.share) navigator.share({title:'Gems of Hyderabad',text:text}).catch(function(){});
-      else if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){alert('Link copied');});
-      else prompt('Copy this link',url);
-    };
-    (function(){
-      var c=new URLSearchParams(location.search).get('code');
-      if(c && c.toLowerCase()===ACCESS_CODE.toLowerCase()){ unlock(); history.replaceState(null,'',location.pathname); }
-      else if(unlocked()) document.body.classList.remove('locked');
-    })();
+    var SKEY="mt_session";
+    function sess(){ try{ var s=JSON.parse(localStorage.getItem(SKEY)); return s&&Date.now()<s.exp?s:null; }catch(x){ return null; } }
+    window.applySession=function(s){ document.body.classList.remove('locked'); if(s.role==='admin') document.body.classList.add('admin'); };
+    window.doLogout=function(){ try{ localStorage.removeItem(SKEY); }catch(x){} location.href=location.pathname; };
+    (function(){ var s=sess(); if(s) window.applySession(s); })();
   </script>
 
   <!-- Realtime Database Script Setup Engine Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, push, update, remove, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getDatabase, ref, push, update, remove, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyB6NJ0ytQbdaPDlQSo3W9jjJsekA8g1r4c",
@@ -295,6 +294,52 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    const ADMIN_CODE = "AK16", SDAYS = 10, SKEY = "mt_session";
+    const saveSession = (role, code) => { try { localStorage.setItem(SKEY, JSON.stringify({ role, code, exp: Date.now() + SDAYS * 864e5 })); } catch (x) {} };
+    async function login(code) {
+      code = (code || '').trim(); if (!code) return false;
+      if (code.toLowerCase() === ADMIN_CODE.toLowerCase()) { saveSession('admin', ADMIN_CODE); window.applySession({ role: 'admin' }); return true; }
+      try {
+        const all = (await get(ref(db, 'access_codes'))).val() || {};
+        const k = Object.keys(all).find(k => String(all[k].code).toLowerCase() === code.toLowerCase());
+        if (k) { update(ref(db, `access_codes/${k}`), { lastLogin: new Date().toISOString() }).catch(() => {}); saveSession('member', all[k].code); window.applySession({ role: 'member' }); return true; }
+      } catch (e) { document.getElementById('loginErr').innerText = 'Cannot reach database: ' + e.message; return null; }
+      return false;
+    }
+    window.doLogin = async () => { const r = await login(document.getElementById('loginCode').value); if (r === false) document.getElementById('loginErr').innerText = 'Wrong code, try again'; };
+    (async () => {
+      const p = new URLSearchParams(location.search).get('code');
+      if (p) { await login(p); history.replaceState(null, '', location.pathname); }
+      try { const r = JSON.parse(localStorage.getItem(SKEY) || 'null');
+        if (r && r.role === 'member') { const all = (await get(ref(db, 'access_codes'))).val() || {}; if (!Object.values(all).some(c => c.code === r.code)) window.doLogout(); } } catch (e) {}
+    })();
+
+    let codes = {};
+    function renderCodes() {
+      const l = document.getElementById('codes-list'); l.innerHTML = `<div class="p"><div class="av">★</div><div class="g"><b>Admin code: ${ADMIN_CODE}</b><span>Full access · can create codes</span></div></div>`;
+      Object.keys(codes).forEach(k => {
+        const c = codes[k], row = document.createElement('div'); row.className = 'p';
+        const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+        row.innerHTML = `<div class="av">${esc((c.label || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.label)} · ${esc(c.code)}</b><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
+          <div class="acts"><button class="ic" style="display:inline-block!important" data-c="${esc(c.code)}" onclick="window.shareCode(this.dataset.c)">🔗</button><button class="ic" style="display:inline-block!important" data-k="${esc(k)}" onclick="window.deleteCode(this.dataset.k)">🗑️</button></div>`;
+        l.appendChild(row);
+      });
+    }
+    onValue(ref(db, 'access_codes'), (snap) => { codes = snap.val() || {}; renderCodes(); });
+    window.createCode = function() {
+      const label = document.getElementById('cLabel').value.trim(); let code = document.getElementById('cCode').value.trim();
+      if (!label) return alert('Add a name/label.');
+      if (!code) code = Math.random().toString(36).slice(2, 8).toUpperCase();
+      if (code.toLowerCase() === ADMIN_CODE.toLowerCase() || Object.values(codes).some(c => String(c.code).toLowerCase() === code.toLowerCase())) return alert('That code already exists.');
+      push(ref(db, 'access_codes'), { label, code, created: new Date().toISOString() }).then(() => { document.getElementById('cLabel').value = ''; document.getElementById('cCode').value = ''; }).catch(fail);
+    };
+    window.deleteCode = (id) => { if (confirm('Delete this code? That person will be logged out.')) remove(ref(db, `access_codes/${id}`)).catch(fail); };
+    window.shareCode = function(code) {
+      const url = location.origin + location.pathname + '?code=' + encodeURIComponent(code), text = 'Meet Treat – open this link:\n' + url;
+      if (navigator.share) navigator.share({ title: 'Meet Treat', text }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => alert('Link copied'));
+      else prompt('Copy this link', url);
+    };
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
     let currentMonthKey = "2026_06"; 
