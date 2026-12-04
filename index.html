@@ -142,13 +142,27 @@
     body:not(.plist) #view-parties{display:none!important}
     .gbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}.gbar b{font-size:16px;overflow-wrap:anywhere}
     .gcard .tag{white-space:nowrap}.gcard{cursor:pointer}.gcard:hover{border-color:var(--pri)}
-    #detailModal .sheet{max-height:88vh;overflow:auto}
     .dh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.dh .av{width:48px;height:48px;font-size:20px}.dh h3{margin:0;font-size:20px}
     .dsec{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.4px}
     .dbox{border:1.5px solid var(--line);border-radius:12px;padding:4px 12px}
     .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}
     .hrow span.s{display:block;font-size:12px;color:var(--soft);font-weight:600}
     .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    body{overflow-x:hidden}
+    .sheet input,.sheet select,#login input,#login select{font-size:16px!important;min-width:0;max-width:100%}
+    .modal{overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+    .sheet{margin:auto;width:100%;max-width:400px}
+    .two>div,.three>div{min-width:0}
+    .sheet label{overflow-wrap:anywhere}
+    #payments-tbody{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+    #payments-tbody .p{padding:6px 8px;gap:8px}
+    #payments-tbody .av{width:30px;height:30px;font-size:13px}
+    #payments-tbody .g b{font-size:14px;line-height:1.2}
+    #payments-tbody .g span{font-size:11.5px;line-height:1.3}
+    #payments-tbody .rt{gap:2px}#payments-tbody .rt b{font-size:14px}
+    #payments-tbody .chip{padding:1px 8px;font-size:11px}
+    #payments-tbody .ic{padding:4px}
   </style>
 </head>
 <body class="locked">
@@ -331,6 +345,7 @@
         <div><label for="mmGents" style="margin-top:0">👨 Gents</label><input type="number" id="mmGents" inputmode="numeric" min="0" placeholder="0"></div>
         <div><label for="mmKids" style="margin-top:0">🧒 Kids</label><input type="number" id="mmKids" inputmode="numeric" min="0" placeholder="0"></div>
       </div>
+      <button class="tbtn" id="mmDelete" style="display:none;width:100%;margin-top:14px;color:var(--danger)">🗑️ Remove this member</button>
       <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
   </div>
@@ -555,9 +570,9 @@
         const row = document.createElement('div'); row.className = "p";
         row.innerHTML = `
           <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span>${famText(groupMembers[key]) ? `<span>${famText(groupMembers[key])}</span>` : ''}</div>
+          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid · ' + esc(shortDate(item.date)) : 'Paid') : 'Not paid yet'}${famText(groupMembers[key]) ? ' · ' + famText(groupMembers[key]) : ''}</span></div>
           <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
-          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>${groupMembers[key] ? `<button class="ic" title="Edit member" data-k="${esc(key)}" onclick="window.editMember(this.dataset.k)">👤</button><button class="ic" title="Remove member" data-k="${esc(key)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button>` : ''}</div>`;
+          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button></div>`;
         if (groupMembers[key]) { row.style.cursor = 'pointer'; row.title = 'Tap to see details'; row.addEventListener('click', (e) => { if (!e.target.closest('.acts')) window.showMember(key); }); }
         tbody.appendChild(row);
       });
@@ -634,12 +649,14 @@
     window.openMemberModal = function() {
       ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids'].forEach(i => document.getElementById(i).value = "");
       document.getElementById('mmTitle').innerText = "Add member";
+      document.getElementById('mmDelete').style.display = 'none';
       document.getElementById('memberModal').style.display = 'flex';
     };
     window.closeMemberModal = function() { document.getElementById('memberModal').style.display = 'none'; };
     window.editMember = function(id) {
       const m = groupMembers[id] || {};
       document.getElementById('mmTitle').innerText = "Edit member";
+      document.getElementById('mmDelete').style.display = '';
       document.getElementById('mmId').value = id;
       document.getElementById('mmName').value = m.name || "";
       document.getElementById('mmPhone').value = m.phone || "";
@@ -652,6 +669,10 @@
     window.deleteMember = function(id) {
       if (confirm("Remove this member?")) remove(gref(`group_members/${id}`)).catch(fail);
     };
+    document.getElementById('mmDelete').addEventListener('click', () => {
+      const id = document.getElementById('mmId').value;
+      if (id && confirm("Remove this member?")) remove(gref(`group_members/${id}`)).then(window.closeMemberModal).catch(fail);
+    });
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
       const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
