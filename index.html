@@ -138,6 +138,10 @@
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.actions .btn{margin:0}
     body:not(.edit) .actions{display:none!important}
     body:not(.edit) .edt{display:none!important}
+    body.plist .tabs,body.plist .actions,body.plist #gbar,body.plist #view-home,body.plist #view-payments,body.plist #view-expenses,body.plist .pinfo,body.plist .pmenu button[onclick*="openPartyModal"]{display:none!important}
+    body:not(.plist) #view-parties{display:none!important}
+    .gbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}.gbar b{font-size:16px;overflow-wrap:anywhere}
+    .gcard .tag{white-space:nowrap}.gcard{cursor:pointer}.gcard:hover{border-color:var(--pri)}
     #detailModal .sheet{max-height:88vh;overflow:auto}
     .dh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.dh .av{width:48px;height:48px;font-size:20px}.dh h3{margin:0;font-size:20px}
     .dsec{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.4px}
@@ -195,10 +199,18 @@
       </div>
     </div>
 
+    <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b></div>
+
     <div class="tabs" role="tablist">
       <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">Members &amp; Payments</button>
       <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Split &amp; Expenses</button>
     </div>
+
+    <section id="view-parties" class="pane on">
+      <div class="head"><h3 style="margin:0">🎉 Parties</h3><button class="btn edt" style="width:auto;margin:0;padding:9px 16px" onclick="window.openNewParty()">+ New party</button></div>
+      <p class="muted" id="plist-sub" style="margin:0 0 10px">Loading…</p>
+      <div id="parties-grid" class="grid"></div>
+    </section>
 
     <div class="actions" id="actions">
       <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
@@ -323,6 +335,25 @@
     </div>
   </div>
 
+  <!-- New party -->
+  <div id="newPartyModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3>New party</h3>
+      <label for="npName">Party name</label>
+      <input type="text" id="npName" placeholder="e.g. January get-together">
+      <label for="npDate">Date</label>
+      <input type="date" id="npDate">
+      <label for="npHost">Who is hosting?</label>
+      <input type="text" id="npHost" placeholder="e.g. Megha Sharma">
+      <label for="npLoc">Where?</label>
+      <input type="text" id="npLoc" placeholder="e.g. The Glasshouse, Jubilee Hills">
+      <label for="npCopy">Members</label>
+      <select id="npCopy"></select>
+      <p class="muted" style="margin:8px 0 0">You can add or remove members after creating the party. Payments and expenses always start fresh.</p>
+      <div class="row"><button class="cancel" onclick="window.closeNewParty()">Cancel</button><button class="save" id="btnSaveNP">Create</button></div>
+    </div>
+  </div>
+
   <!-- Member details -->
   <div id="detailModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closeDetail()">
     <div class="sheet" id="detBody"></div>
@@ -397,6 +428,9 @@
     const S0 = (() => { try { const x = JSON.parse(localStorage.getItem(SKEY)); return x && Date.now() < x.exp ? x : null; } catch (e) { return null; } })();
     const PID = S0 && S0.role !== 'admin' ? S0.pid : (localStorage.getItem('mt_pid') || 'main');
     const dref = (p) => ref(db, (PID === 'main' ? '' : `pdata/${PID}/`) + p);
+    const GID = (() => { try { const x = JSON.parse(sessionStorage.getItem('mt_gid')); return x && x.pid === PID ? x.gid : null; } catch (e) { return null; } })();
+    const gref = (p) => (!GID || GID === 'first') ? dref(p) : dref('g/' + GID + '/' + p);
+    if (!GID) document.body.classList.add('plist');
     const fmtDate = (v) => { if (!v) return '—'; const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/); if (!m) return v;
       let t = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       if (m[4]) { const h = +m[4]; t += ' · ' + ((h % 12) || 12) + ':' + m[5] + ' ' + (h < 12 ? 'AM' : 'PM'); } return t; };
@@ -538,7 +572,7 @@
       document.getElementById('waiting-text').innerText = !count ? "No members added yet" : (pending.length ? "Waiting on " + pending.join(", ") : "All shares are in");
     }
 
-    onValue(dref('group_members'), (snap) => {
+    onValue(gref('group_members'), (snap) => {
       groupMembers = snap.val() || {};
       const list = document.getElementById('members-list'); list.innerHTML = "";
       const keys = Object.keys(groupMembers);
@@ -616,13 +650,13 @@
       document.getElementById('memberModal').style.display = 'flex';
     };
     window.deleteMember = function(id) {
-      if (confirm("Remove this member?")) remove(dref(`group_members/${id}`)).catch(fail);
+      if (confirm("Remove this member?")) remove(gref(`group_members/${id}`)).catch(fail);
     };
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
       const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
       if (!payload.name) return alert("Please add the member’s name.");
-      (id ? update(dref(`group_members/${id}`), payload) : push(dref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
+      (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
     });
 
     window.handleMonthChange = function(selectedMonth) {
@@ -638,8 +672,8 @@
       if (unsubscribeMembers) unsubscribeMembers();
       if (unsubscribeParty) unsubscribeParty();
 
-      const membersRef = dref(`months/${currentMonthKey}/members`);
-      const partyRef = dref(`months/${currentMonthKey}/party_info`);
+      const membersRef = gref(`months/${currentMonthKey}/members`);
+      const partyRef = gref(`months/${currentMonthKey}/party_info`);
 
 
       unsubscribeParty = onValue(partyRef, (snapshot) => {
@@ -655,7 +689,7 @@
     }
 
     // Dynamic Host Schedule Timeline Data Streamer Pipeline
-    onValue(dref('host_schedule'), (snapshot) => {
+    onValue(gref('host_schedule'), (snapshot) => {
       const wrapper = document.getElementById('schedule-timeline-container');
       wrapper.innerHTML = "";
       const data = snapshot.val();
@@ -738,13 +772,13 @@
 
     window.deleteRecord = function(id) {
       if (confirm("Remove this payment?")) {
-        remove(dref(`months/${currentMonthKey}/members/${id}`)).catch(fail);
+        remove(gref(`months/${currentMonthKey}/members/${id}`)).catch(fail);
       }
     };
 
     window.deleteScheduleEntry = function(id) {
       if (confirm("Remove this month from the host list?")) {
-        remove(dref(`host_schedule/${id}`)).catch(fail);
+        remove(gref(`host_schedule/${id}`)).catch(fail);
       }
     };
 
@@ -754,7 +788,7 @@
         host: document.getElementById('inputPartyHost').value,
         location: document.getElementById('inputPartyLoc').value
       };
-      set(dref(`months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal).catch(fail);
+      set(gref(`months/${currentMonthKey}/party_info`), payload).then(window.closePartyModal).catch(fail);
     });
 
     document.getElementById('btnSaveSchedule').addEventListener('click', () => {
@@ -767,9 +801,9 @@
       };
       if(!payload.code || !payload.host) return alert("Please pick the month and add the host name.");
       if(id) {
-        update(dref(`host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
+        update(gref(`host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
       } else {
-        push(dref('host_schedule'), payload).then(window.closeScheduleModal).catch(fail);
+        push(gref('host_schedule'), payload).then(window.closeScheduleModal).catch(fail);
       }
     });
 
@@ -782,8 +816,8 @@
         amount: parseFloat(document.getElementById('memberAmount').value) || 0
       };
       if (!id) return;
-      set(dref(`months/${currentMonthKey}/members/${id}`), payload).then(() => {
-        if (groupMembers[id]) push(dref(`group_members/${id}/history`), { amount: payload.amount, status: payload.status, date: payload.date, at: new Date().toISOString() }).catch(() => {});
+      set(gref(`months/${currentMonthKey}/members/${id}`), payload).then(() => {
+        if (groupMembers[id]) push(gref(`group_members/${id}/history`), { amount: payload.amount, status: payload.status, date: payload.date, at: new Date().toISOString() }).catch(() => {});
         window.closeModal();
       }).catch(fail);
     });
@@ -791,8 +825,8 @@
     // ---- Expenses (split evenly) ----
     let expenses = {};
     const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
-    onValue(dref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
-    onValue(dref('group_members'), () => renderExp());
+    onValue(gref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
+    onValue(gref('group_members'), () => renderExp());
     function renderExp() {
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
@@ -828,12 +862,74 @@
       document.getElementById('expModal').style.display = 'flex';
     };
     window.closeExpModal = () => { document.getElementById('expModal').style.display = 'none'; };
-    window.deleteExp = (id) => { const e = expenses[id]; if (e && confirm('Delete this expense?')) remove(dref(`expenses/${id}`)).catch(fail); };
+    window.deleteExp = (id) => { const e = expenses[id]; if (e && confirm('Delete this expense?')) remove(gref(`expenses/${id}`)).catch(fail); };
     document.getElementById('btnSaveExp').addEventListener('click', () => {
       const id = document.getElementById('expId').value;
       const p = { item: document.getElementById('expItem').value.trim(), amount: parseFloat(document.getElementById('expAmt').value) || 0, date: document.getElementById('expDate').value, paidBy: document.getElementById('expPaid').value, note: document.getElementById('expNote').value.trim(), updatedAt: new Date().toISOString() };
       if (!p.item || p.amount <= 0) return alert('Add the item and a valid amount.');
-      (id ? update(dref(`expenses/${id}`), p) : push(dref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeExpModal).catch(fail);
+      (id ? update(gref(`expenses/${id}`), p) : push(gref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeExpModal).catch(fail);
+    });
+
+    // ---- Parties thrown by this group (one code -> party-wise list) ----
+    let gMeta = {}, gData = {}, legMembers = {}, legMonth = {};
+    onValue(dref('gatherings'), (sn) => { gMeta = sn.val() || {}; renderGatherings(); });
+    onValue(dref('g'), (sn) => { gData = sn.val() || {}; renderGatherings(); });
+    onValue(dref('group_members'), (sn) => { legMembers = sn.val() || {}; renderGatherings(); });
+    onValue(dref('months/event'), (sn) => { legMonth = sn.val() || {}; renderGatherings(); });
+    function gatherings() {
+      const list = [{ id: 'first', name: 'First party', created: '0', members: legMembers, ev: legMonth }];
+      Object.keys(gMeta).forEach(id => { const d = gData[id] || {}; list.push({ id, name: gMeta[id].name || 'Party', created: gMeta[id].created || '1', members: d.group_members || {}, ev: (d.months || {}).event || {} }); });
+      return list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    }
+    const shortDate = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    function renderGatherings() {
+      const list = gatherings(), cur = list.find(x => x.id === (GID || 'first'));
+      if (GID && cur) { document.getElementById('gname').innerText = cur.name; const t = parties[PID]; document.title = cur.name + (t ? ' · ' + t.name : ''); }
+      const box = document.getElementById('parties-grid'); box.innerHTML = '';
+      document.getElementById('plist-sub').innerText = list.length + (list.length === 1 ? ' party so far' : ' parties so far') + ' · tap one to open it';
+      list.forEach(g => {
+        let L = 0, G = 0, K = 0, paid = 0;
+        const ms = Object.values(g.members);
+        ms.forEach(m => { L += m.ladies || 0; G += m.gents || 0; K += m.kids || 0; });
+        Object.values(g.ev.members || {}).forEach(r => { if (r.status === 'Paid') paid += parseFloat(r.amount) || 0; });
+        const pi = g.ev.party_info || {}, people = L + G + K;
+        const c = document.createElement('div'); c.className = 'card gcard'; c.tabIndex = 0;
+        c.innerHTML = `<div class="head"><b>🎉 ${esc(g.name)}</b>${pi.date ? `<span class="tag">${esc(shortDate(pi.date))}</span>` : ''}</div>
+          <div class="muted">${pi.host ? 'Host: ' + esc(pi.host) : 'Host not set'}${pi.location ? ' · 📍 ' + esc(pi.location) : ''}</div>
+          <div class="muted" style="margin-top:6px">👥 ${ms.length} member${ms.length === 1 ? '' : 's'}${people ? ' · ' + people + ' people' : ''} · 💰 ${inr(paid)} collected</div>
+          ${g.id !== 'first' ? `<div class="acts edt" style="justify-content:flex-end"><button class="ic" aria-label="Delete party" data-g="${esc(g.id)}" onclick="window.deleteGathering(this.dataset.g)">🗑️</button></div>` : ''}`;
+        const open = (e) => { if (e.target.closest && e.target.closest('.acts')) return; window.openGathering(g.id); };
+        c.addEventListener('click', open); c.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e); });
+        box.appendChild(c);
+      });
+    }
+    window.openGathering = (id) => { try { sessionStorage.setItem('mt_gid', JSON.stringify({ pid: PID, gid: id })); } catch (e) {} location.reload(); };
+    window.allParties = () => { try { sessionStorage.removeItem('mt_gid'); } catch (e) {} location.reload(); };
+    window.deleteGathering = (id) => {
+      if (id === 'first') return;
+      if (confirm('Delete this party with all its members, payments and expenses?')) { remove(dref(`gatherings/${id}`)).catch(fail); remove(dref(`g/${id}`)).catch(fail); }
+    };
+    window.openNewParty = () => {
+      const l = gatherings(), sel = document.getElementById('npCopy');
+      sel.innerHTML = '<option value="">Start with no members</option>' + l.map(g => `<option value="${esc(g.id)}">Copy members from: ${esc(g.name)}</option>`).join('');
+      if (l.length && Object.keys(l[0].members).length) sel.value = l[0].id;
+      ['npName', 'npDate', 'npHost', 'npLoc'].forEach(i => document.getElementById(i).value = '');
+      document.getElementById('newPartyModal').style.display = 'flex';
+    };
+    window.closeNewParty = () => { document.getElementById('newPartyModal').style.display = 'none'; };
+    document.getElementById('btnSaveNP').addEventListener('click', async () => {
+      const v = (i) => document.getElementById(i).value.trim(), name = v('npName');
+      if (!name) return alert('Give the party a name, like “January get-together”.');
+      const src = gatherings().find(g => g.id === document.getElementById('npCopy').value);
+      try {
+        const gid = push(dref('gatherings')).key, members = {};
+        if (src) Object.values(src.members).forEach(m => { const k = push(dref(`g/${gid}/group_members`)).key; members[k] = { name: m.name || '', phone: m.phone || '', amount: m.amount || 0, ladies: m.ladies || 0, gents: m.gents || 0, kids: m.kids || 0 }; });
+        const data = { months: { event: { party_info: { host: v('npHost'), date: v('npDate'), location: v('npLoc') } } } };
+        if (Object.keys(members).length) data.group_members = members;
+        await set(dref(`g/${gid}`), data);
+        await set(dref(`gatherings/${gid}`), { name, created: new Date().toISOString() });
+        window.openGathering(gid);
+      } catch (e) { fail(e); }
     });
 
     window.toggleProfile = (e) => { e.stopPropagation(); document.getElementById('profMenu').classList.toggle('open'); };
@@ -854,11 +950,12 @@
     window.switchTab = function(t) {
       var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], codes: ['view-codes'] };
       t = ({ home: 'members', payments: 'members', schedule: 'members' })[t] || t;
+      if (document.body.classList.contains('plist')) g.members = ['view-parties'];
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
       (g[t] || g.members).forEach(function(id) { document.getElementById(id).classList.add('on'); });
       var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
-      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes');
+      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes' || t === 'expenses');
       window.scrollTo(0, 0);
     };  </script>
 </body>
