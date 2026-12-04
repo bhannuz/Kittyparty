@@ -337,7 +337,7 @@
       <input type="text" id="mmName" placeholder="e.g. Priya Gupta">
       <div class="two">
         <div><label for="mmPhone">Phone</label><input type="tel" id="mmPhone" placeholder="optional"></div>
-        <div><label for="mmAmount">Monthly (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
+        <div><label for="mmAmount">Amount (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
       </div>
       <label>Family members coming (include the member)</label>
       <div class="three">
@@ -595,7 +595,7 @@
       keys.forEach(k => {
         const m = groupMembers[k], row = document.createElement('div'); row.className = "p";
         row.innerHTML = `<div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(m.name)}</b><span>${esc(m.phone || 'No phone')} · ₹${(parseFloat(m.amount) || 0).toLocaleString('en-IN')}/month</span></div>
+          <div class="g"><b>${esc(m.name)}</b><span>${esc(m.phone || 'No phone')} · ₹${(parseFloat(m.amount) || 0).toLocaleString('en-IN')}</span></div>
           <div class="acts"><button class="ic" aria-label="Edit ${esc(m.name)}" data-k="${esc(k)}" onclick="window.editMember(this.dataset.k)">✏️</button><button class="ic" aria-label="Delete ${esc(m.name)}" data-k="${esc(k)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button></div>`;
         list.appendChild(row);
       });
@@ -633,7 +633,7 @@
         <div class="dh"><div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(m.name)}</h3><span class="muted">${m.phone ? '📞 ' + esc(m.phone) : 'No phone added'}</span></div></div>
         <div class="dsec">Details</div>
         <div class="dbox">
-          <div class="hrow"><span>Monthly amount</span><b>${inr(parseFloat(m.amount) || 0)}</b></div>
+          <div class="hrow"><span>Amount to pay</span><b>${inr(parseFloat(m.amount) || 0)}</b></div>
           <div class="hrow"><span>Family coming</span><b>${people ? people + ' · ' + famText(m) : '—'}</b></div>
         </div>
         <div class="dsec">This payment</div>
