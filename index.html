@@ -112,6 +112,20 @@
     .sheet{padding:16px}.sheet label{margin:10px 0 4px;font-size:13px}.sheet input,.sheet select{padding:9px 12px;font-size:15px}
     #payments-tbody .p,#members-list .p,#exp-list .p,#exp-bal .p,#exp-log .p{padding:8px 10px}
     #payments-tbody,#members-list,#exp-list,#exp-bal,#exp-log,#schedule-timeline-container{gap:8px}
+    .profile{position:relative}
+    .pbtn{display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer}
+    .pav{width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;font-weight:800}
+    .pname{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pmenu{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+    .pmenu.open{display:block}
+    .pmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 8px;border-radius:8px;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+    .pmenu button:hover{background:var(--pri-soft)}
+    .pinfo{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pinfo h4{margin:2px 0 4px;font-size:16px}.pinfo p{margin:2px 0;font-size:13px;font-weight:600}.pinfo small{font-size:11px;color:var(--soft);font-weight:700}
+    details.acc{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+    details.acc>summary{cursor:pointer;font-weight:800;font-size:15px;padding:12px 14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+    details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:'▾';color:var(--soft)}details.acc[open]>summary::after{content:'▴'}
+    details.acc>*:not(summary){margin-left:12px;margin-right:12px}details.acc[open]{padding-bottom:12px}
+    details.acc .card{border:0;padding:0;margin-bottom:8px}
   </style>
 </head>
 <body class="locked">
@@ -147,52 +161,44 @@
       <div class="logo"><img src="icons/icon-192.png" alt=""><div>Meet Treat<small>Your Event Partner</small></div></div>
       <div class="tools">
         <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
-        <button class="tbtn" onclick="window.shareParty()">🔗 Share</button>
-        <button class="tbtn" onclick="window.renameParty()">✏️ Name</button>
-        <button class="tbtn adm" onclick="window.switchTab('codes')">⚙ Parties</button>
-        <button class="tbtn" onclick="window.doLogout()">Log out</button>
+        <div class="profile">
+          <button class="pbtn" id="profBtn" onclick="window.toggleProfile(event)" aria-label="Host details and menu"><span class="pav" id="profAv">H</span><span class="pname" id="profName">Host</span> ▾</button>
+          <div id="profMenu" class="pmenu">
+            <div class="pinfo"><small>Hosting this month</small><h4 id="display-party-host">—</h4>
+              <p>📅 <span id="display-party-date">—</span></p><p>📍 <span id="display-party-loc">—</span></p></div>
+            <button onclick="window.openPartyModal()">✏️ Change details</button>
+            <button onclick="window.shareParty()">🔗 Share with members</button>
+            <button onclick="window.renameParty()">🏷️ Rename party</button>
+            <button class="adm" onclick="window.switchTab('codes')">⚙ Parties (admin)</button>
+            <button onclick="window.doLogout()">Log out</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="tabs" role="tablist">
-      <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Party</button>
-      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Expenses</button>
-    </div>
-
-    <!-- HOME -->
-    <section id="view-home" class="pane on"><div class="homegrid">
-      <div class="card hero">
-        <div class="big" aria-hidden="true">🎂</div>
-        <small>This month’s get-together · <span id="currentSelectedMonthText">June 2026</span></small>
-        <h2 id="display-party-host">—</h2>
-        <p>📅 <span id="display-party-date">—</span></p>
-        <p>📍 <span id="display-party-loc">—</span></p>
-        <button class="btn light" onclick="window.openPartyModal()">Change details</button>
-      </div>
-      <div><div class="stats">
+    <section id="view-home" class="pane on">
+      <div class="stats">
         <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
         <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">friends paid</div></div>
       </div>
       <div class="card">
-        <b id="progress-title">Let’s get started!</b>
+        <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
         <div class="bar"><i id="progress-bar"></i></div>
         <span class="muted" id="waiting-text">No payments added yet</span>
-        
       </div>
-    </div></div></section>
+    </section>
 
     <!-- PAYMENTS -->
-    <section id="view-payments" class="pane">
+    <details id="view-payments" class="pane acc"><summary>👥 Members &amp; payments</summary>
       <div class="card">
         <div class="head"><h3>Members &amp; payments</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
         <div id="payments-tbody"></div>
       </div>
       <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
-    </section>
+    </details>
 
     <!-- EXPENSES -->
-    <section id="view-expenses" class="pane">
-      <h3 style="margin:4px 2px 12px">Expenses</h3>
+    <details id="view-expenses" class="pane acc"><summary>🧾 Splits &amp; expenses</summary>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <button class="btn" style="margin:0 0 16px" onclick="window.openExpModal()">+ Add expense</button>
       <h3 style="margin:4px 2px 10px">Items</h3>
@@ -201,7 +207,7 @@
       <div id="exp-bal"></div>
       <h3 style="margin:18px 2px 10px">All updates</h3>
       <div id="exp-log"></div>
-    </section>
+    </details>
 
     <!-- MEMBERS -->
     <section id="view-members" class="pane">
@@ -223,11 +229,11 @@
     </section>
 
     <!-- HOSTS -->
-    <section id="view-schedule" class="pane">
+    <details id="view-schedule" class="pane acc"><summary>📅 Host schedule</summary>
       <h3 style="margin:4px 2px 12px">Who hosts when</h3>
       <div id="schedule-timeline-container"></div>
       <button class="btn soft" onclick="window.openScheduleModal()">+ Add a month</button>
-    </section>
+    </details>
   </div>
 
   <!-- Payment form -->
@@ -753,14 +759,20 @@
       (id ? update(dref(`expenses/${id}`), p) : push(dref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(() => { logAct(id ? 'Edited' : 'Added', p.item, p.amount); window.closeExpModal(); }).catch(fail);
     });
 
+    window.toggleProfile = (e) => { e.stopPropagation(); document.getElementById('profMenu').classList.toggle('open'); };
+    document.addEventListener('click', () => document.getElementById('profMenu').classList.remove('open'));
+    const hostEl = document.getElementById('display-party-host');
+    const syncHost = () => { const t = hostEl.innerText.trim(), h = (t && t !== '—') ? t : 'Host'; document.getElementById('profName').innerText = h; document.getElementById('profAv').innerText = h.charAt(0).toUpperCase(); };
+    new MutationObserver(syncHost).observe(hostEl, { childList: true, characterData: true, subtree: true }); syncHost();
+
     syncDatabaseForMonth();
   </script>
 
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(t) {
-      var g = { home: ['view-home', 'view-payments', 'view-schedule'], expenses: ['view-expenses'], codes: ['view-codes'] };
-      t = ({ payments: 'home', members: 'home', schedule: 'home' })[t] || t;
+      var g = { home: ['view-home', 'view-payments', 'view-expenses', 'view-schedule'], codes: ['view-codes'] };
+      t = ({ payments: 'home', members: 'home', schedule: 'home', expenses: 'home' })[t] || t;
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
       (g[t] || g.home).forEach(function(id) { document.getElementById(id).classList.add('on'); });
