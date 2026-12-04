@@ -128,6 +128,8 @@
     details.acc .card{border:0;padding:0;margin-bottom:8px}
     .logo small{font-size:11px;font-weight:700;color:var(--soft);letter-spacing:.3px}
     .logo #partyTitle{display:block;font-size:22px;font-weight:800;line-height:1.1;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .logo .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #tableMonthTitle,#currentSelectedMonthText{display:none}
   </style>
 </head>
 <body class="locked">
@@ -160,9 +162,9 @@
   </div>
   <div class="app">
     <div class="top">
-      <div class="logo"><img src="icons/icon-192.png" alt=""><div><small>Meet Treat</small><span id="partyTitle">My party</span></div></div>
+      <div class="logo"><img src="icons/icon-192.png" alt=""><div><small>Meet Treat</small><div class="ttl"><span id="partyTitle">My party</span><span id="hdrDate" class="tag" style="display:none"></span></div></div></div>
       <div class="tools">
-        <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
+        <select id="globalMonthSelector" hidden class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
         <div class="profile">
           <button class="pbtn" id="profBtn" onclick="window.toggleProfile(event)" aria-label="Host details and menu"><span class="pav" id="profAv">H</span><span class="pname" id="profName">Host</span> ▾</button>
           <div id="profMenu" class="pmenu">
@@ -178,6 +180,11 @@
       </div>
     </div>
 
+    <div class="tabs" role="tablist">
+      <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">Members &amp; Payments</button>
+      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Split &amp; Expenses</button>
+    </div>
+
     <section id="view-home" class="pane on">
       <div class="stats">
         <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
@@ -191,16 +198,16 @@
     </section>
 
     <!-- PAYMENTS -->
-    <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
+    <section id="view-payments" class="pane on">
       <div class="card">
         <div class="head"><h3>Members &amp; payments</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
         <div id="payments-tbody"></div>
       </div>
       <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
-    </details>
+    </section>
 
     <!-- EXPENSES -->
-    <details id="view-expenses" class="pane acc on"><summary>🧾 Splits &amp; expenses</summary>
+    <section id="view-expenses" class="pane">
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <button class="btn" style="margin:0 0 16px" onclick="window.openExpModal()">+ Add expense</button>
       <h3 style="margin:4px 2px 10px">Items</h3>
@@ -209,7 +216,7 @@
       <div id="exp-bal"></div>
       <h3 style="margin:18px 2px 10px">All updates</h3>
       <div id="exp-log"></div>
-    </details>
+    </section>
 
     <!-- MEMBERS -->
     <section id="view-members" class="pane">
@@ -231,11 +238,7 @@
     </section>
 
     <!-- HOSTS -->
-    <details id="view-schedule" class="pane acc on"><summary>📅 Host schedule</summary>
-      <h3 style="margin:4px 2px 12px">Who hosts when</h3>
-      <div id="schedule-timeline-container"></div>
-      <button class="btn soft" onclick="window.openScheduleModal()">+ Add a month</button>
-    </details>
+    <div id="schedule-timeline-container" hidden></div>
   </div>
 
   <!-- Payment form -->
@@ -405,9 +408,7 @@
         if (used(code)) return err.innerText = 'This code is already taken. Choose another.';
         let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
         const r = await push(ref(db, 'parties'), { name, type: v('rType'), organiser: org, phone: v('rPhone'), host, hostPhone: v('rHostPhone'), venue: v('rVenue'), eventDate: v('rDate'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
-        const dt = v('rDate'), now = new Date(), mk = dt ? dt.slice(0, 4) + '_' + dt.slice(5, 7) : now.getFullYear() + '_' + String(now.getMonth() + 1).padStart(2, '0'), base = `pdata/${r.key}/`;
-        await set(ref(db, base + `months/${mk}/party_info`), { host, date: dt, location: v('rVenue') });
-        await push(ref(db, base + 'host_schedule'), { code: mk, text: MN[+mk.slice(5) - 1] + ' ' + mk.slice(0, 4), host, status: 'Active' });
+        await set(ref(db, `pdata/${r.key}/months/event/party_info`), { host, date: v('rDate'), location: v('rVenue') });
         saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname;
       } catch (e) { err.innerText = 'Cannot register: ' + e.message; }
     };
@@ -473,7 +474,7 @@
         if (i === 0) o.selected = true;
         sel.appendChild(o);
       }
-      currentMonthKey = sel.value;
+      currentMonthKey = 'event';
       document.getElementById('currentSelectedMonthText').innerText = sel.options[sel.selectedIndex].text;
       document.getElementById('tableMonthTitle').innerText = sel.options[sel.selectedIndex].text;
     })();
@@ -765,6 +766,10 @@
     document.addEventListener('click', () => document.getElementById('profMenu').classList.remove('open'));
     const hostEl = document.getElementById('display-party-host');
     const syncHost = () => { const t = hostEl.innerText.trim(), h = (t && t !== '—') ? t : 'Host'; document.getElementById('profName').innerText = h; document.getElementById('profAv').innerText = h.charAt(0).toUpperCase(); };
+    const dEl = document.getElementById('display-party-date');
+    const syncDate = () => { const m = String(dEl.dataset.raw || '').match(/^(\d{4})-(\d{2})-(\d{2})/), h = document.getElementById('hdrDate');
+      if (m) { h.innerText = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); h.style.display = ''; } else h.style.display = 'none'; };
+    new MutationObserver(syncDate).observe(dEl, { childList: true, characterData: true, subtree: true }); syncDate();
     new MutationObserver(syncHost).observe(hostEl, { childList: true, characterData: true, subtree: true }); syncHost();
 
     syncDatabaseForMonth();
@@ -773,11 +778,11 @@
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(t) {
-      var g = { home: ['view-home', 'view-payments', 'view-expenses', 'view-schedule'], codes: ['view-codes'] };
-      t = ({ payments: 'home', members: 'home', schedule: 'home', expenses: 'home' })[t] || t;
+      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], codes: ['view-codes'] };
+      t = ({ home: 'members', payments: 'members', schedule: 'members' })[t] || t;
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
-      (g[t] || g.home).forEach(function(id) { document.getElementById(id).classList.add('on'); });
+      (g[t] || g.members).forEach(function(id) { document.getElementById(id).classList.add('on'); });
       var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
       window.scrollTo(0, 0);
     };  </script>
