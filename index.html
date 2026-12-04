@@ -91,9 +91,12 @@
     #loginErr{color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0}
     body.locked .app{display:none}body.locked #login{display:flex}
     body:not(.admin) .adm{display:none!important}
-    body:not(.edit) .ic,body:not(.edit) [onclick*="openMemberModal"],body:not(.edit) [onclick*="openPartyModal"],body:not(.edit) [onclick*="openScheduleModal"],body:not(.edit) [onclick*="shareParty"],body:not(.edit) [onclick*="renameParty"],body:not(.edit) [onclick*="openModal"]{display:none!important}
+    body:not(.edit) .ic,body:not(.edit) [onclick*="openMemberModal"],body:not(.edit) [onclick*="openPartyModal"],body:not(.edit) [onclick*="openScheduleModal"],body:not(.edit) [onclick*="shareParty"],body:not(.edit) [onclick*="renameParty"],body:not(.edit) [onclick*="openExpModal"],body:not(.edit) [onclick*="openModal"]{display:none!important}
     .crow{display:grid;gap:10px;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;margin-bottom:14px}@media(max-width:600px){.crow{grid-template-columns:1fr}}
     .crow .btn{margin:0}
+    #exp-list,#exp-bal,#exp-log{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+    #exp-list .p,#exp-bal .p,#exp-log .p{border:1.5px solid var(--line);border-radius:var(--r);padding:12px;background:var(--card)}
+    #exp-list>.empty,#exp-bal>.empty,#exp-log>.empty{grid-column:1/-1}
   </style>
 </head>
 <body class="locked">
@@ -111,7 +114,12 @@
         <input type="text" id="rName" placeholder="Party / event name">
         <select id="rType"><option>Kitty party</option><option>Family get-together</option><option>Event</option><option>Other</option></select>
         <input type="text" id="rOrg" placeholder="Your name">
-        <input type="tel" id="rPhone" placeholder="Phone (optional)">
+        <input type="tel" id="rPhone" placeholder="Your phone (optional)">
+        <p class="muted" style="margin:10px 0 0;font-weight:700">Host details</p>
+        <input type="text" id="rHost" placeholder="Host name">
+        <input type="tel" id="rHostPhone" placeholder="Host phone">
+        <input type="text" id="rVenue" placeholder="Venue / address">
+        <input type="date" id="rDate" aria-label="Event date">
         <input type="text" id="rCode" inputmode="numeric" maxlength="8" placeholder="Choose a code (4–8 digits)">
         <p id="regErr" style="color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0"></p>
         <div class="row"><button class="save" onclick="window.doRegister()">Register</button></div>
@@ -133,6 +141,7 @@
     <div class="tabs" role="tablist">
       <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Home</button>
       <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
+      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Expenses</button>
       <button id="tab-btn-members" onclick="window.switchTab('members')">Members</button>
       <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
       <button id="tab-btn-codes" class="adm" onclick="window.switchTab('codes')">Parties</button>
@@ -167,6 +176,19 @@
         <div id="payments-tbody"></div>
       </div>
       <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
+    </section>
+
+    <!-- EXPENSES -->
+    <section id="view-expenses" class="pane">
+      <h3 style="margin:4px 2px 12px">Expenses</h3>
+      <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
+      <button class="btn" style="margin:0 0 16px" onclick="window.openExpModal()">+ Add expense</button>
+      <h3 style="margin:4px 2px 10px">Items</h3>
+      <div id="exp-list"></div>
+      <h3 style="margin:18px 2px 10px">Split evenly · who owes whom</h3>
+      <div id="exp-bal"></div>
+      <h3 style="margin:18px 2px 10px">All updates</h3>
+      <div id="exp-log"></div>
     </section>
 
     <!-- MEMBERS -->
@@ -214,11 +236,30 @@
         </div>
       </div>
       <label for="memberDate">Date paid</label>
-      <input type="text" id="memberDate" placeholder="e.g. 06/15">
+      <input type="date" id="memberDate">
       <div class="row">
         <button class="cancel" onclick="window.closeModal()">Cancel</button>
         <button class="save" id="btnSave">Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Expense form -->
+  <div id="expModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="expTitle">Add expense</h3>
+      <input type="hidden" id="expId">
+      <label for="expItem">Item</label>
+      <input type="text" id="expItem" placeholder="e.g. Snacks, decoration">
+      <div class="two">
+        <div><label for="expAmt">Amount (₹)</label><input type="number" id="expAmt" inputmode="decimal"></div>
+        <div><label for="expDate">Date</label><input type="date" id="expDate"></div>
+      </div>
+      <label for="expPaid">Paid by</label>
+      <select id="expPaid"></select>
+      <label for="expNote">Note</label>
+      <input type="text" id="expNote" placeholder="optional">
+      <div class="row"><button class="cancel" onclick="window.closeExpModal()">Cancel</button><button class="save" id="btnSaveExp">Save</button></div>
     </div>
   </div>
 
@@ -244,7 +285,7 @@
       <label for="inputPartyHost">Who is hosting?</label>
       <input type="text" id="inputPartyHost" placeholder="e.g. Megha Sharma">
       <label for="inputPartyDate">When?</label>
-      <input type="text" id="inputPartyDate" placeholder="e.g. Sat, June 20 · 4:00 PM">
+      <input type="datetime-local" id="inputPartyDate">
       <label for="inputPartyLoc">Where?</label>
       <input type="text" id="inputPartyLoc" placeholder="e.g. The Glasshouse, Jubilee Hills">
       <div class="row">
@@ -261,16 +302,8 @@
       <input type="hidden" id="scheduleEntryId">
       <label for="schedHostName">Host name</label>
       <input type="text" id="schedHostName" placeholder="e.g. Priya Gupta">
-      <div class="two">
-        <div>
-          <label for="schedMonthText">Month</label>
-          <input type="text" id="schedMonthText" placeholder="July 2026">
-        </div>
-        <div>
-          <label for="schedCode">Sort code</label>
-          <input type="text" id="schedCode" placeholder="2026_07">
-        </div>
-      </div>
+      <label for="schedMonthText">Month</label>
+      <input type="month" id="schedMonthText">
       <label for="schedStatus">Status</label>
       <select id="schedStatus">
         <option value="Upcoming">Coming up</option>
@@ -314,6 +347,9 @@
     const S0 = (() => { try { const x = JSON.parse(localStorage.getItem(SKEY)); return x && Date.now() < x.exp ? x : null; } catch (e) { return null; } })();
     const PID = S0 && S0.role !== 'admin' ? S0.pid : (localStorage.getItem('mt_pid') || 'main');
     const dref = (p) => ref(db, (PID === 'main' ? '' : `pdata/${PID}/`) + p);
+    const fmtDate = (v) => { if (!v) return '—'; const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/); if (!m) return v;
+      let t = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      if (m[4]) { const h = +m[4]; t += ' · ' + ((h % 12) || 12) + ':' + m[5] + ' ' + (h < 12 ? 'AM' : 'PM'); } return t; };
     const rnd = () => Math.random().toString(36).slice(2, 8).toUpperCase();
     const saveSession = (o) => { try { localStorage.setItem(SKEY, JSON.stringify(Object.assign({ exp: Date.now() + SDAYS * 864e5 }, o))); } catch (x) {} };
     async function login(code) {
@@ -341,14 +377,17 @@
     window.doRegister = async () => {
       const v = (id) => document.getElementById(id).value.trim(), err = document.getElementById('regErr');
       const name = v('rName'), org = v('rOrg'), code = v('rCode');
-      if (!name || !org) return err.innerText = 'Enter the party name and your name.';
+      const host = v('rHost'); if (!name || !org || !host) return err.innerText = 'Enter the party name, your name and the host name.';
       if (!/^\d{4,8}$/.test(code)) return err.innerText = 'Code must be 4 to 8 digits.';
       try {
         const all = (await get(ref(db, 'parties'))).val() || {};
         const used = (c) => Object.values(all).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
         if (used(code)) return err.innerText = 'This code is already taken. Choose another.';
         let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
-        const r = await push(ref(db, 'parties'), { name, type: v('rType'), organiser: org, phone: v('rPhone'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
+        const r = await push(ref(db, 'parties'), { name, type: v('rType'), organiser: org, phone: v('rPhone'), host, hostPhone: v('rHostPhone'), venue: v('rVenue'), eventDate: v('rDate'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
+        const dt = v('rDate'), now = new Date(), mk = dt ? dt.slice(0, 4) + '_' + dt.slice(5, 7) : now.getFullYear() + '_' + String(now.getMonth() + 1).padStart(2, '0'), base = `pdata/${r.key}/`;
+        await set(ref(db, base + `months/${mk}/party_info`), { host, date: dt, location: v('rVenue') });
+        await push(ref(db, base + 'host_schedule'), { code: mk, text: MN[+mk.slice(5) - 1] + ' ' + mk.slice(0, 4), host, status: 'Active' });
         saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname;
       } catch (e) { err.innerText = 'Cannot register: ' + e.message; }
     };
@@ -368,7 +407,7 @@
       const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       Object.keys(parties).forEach(k => {
         const c = parties[k], row = document.createElement('div'); row.className = 'p'; row.style.flexWrap = 'wrap';
-        row.innerHTML = `<div class="av">${esc((c.name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.name)}${k === PID ? ' · viewing' : ''}</b><span>${esc(c.type || '')}${c.organiser ? ' · ' + esc(c.organiser) : ''}${c.phone ? ' · ' + esc(c.phone) : ''} · Member code: <b>${esc(c.code)}</b> · Organiser code: <b>${esc(c.manageCode)}</b></span><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
+        row.innerHTML = `<div class="av">${esc((c.name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.name)}${k === PID ? ' · viewing' : ''}</b><span>${esc(c.type || '')}${c.organiser ? ' · ' + esc(c.organiser) : ''}${c.phone ? ' · ' + esc(c.phone) : ''}${c.host ? ' · Host: ' + esc(c.host) + (c.hostPhone ? ' ' + esc(c.hostPhone) : '') : ''} · Member code: <b>${esc(c.code)}</b> · Organiser code: <b>${esc(c.manageCode)}</b></span><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
           <div class="acts" style="flex-wrap:wrap">${k !== PID ? `<button class="ic" title="Open" data-k="${esc(k)}" onclick="window.openParty(this.dataset.k)">📂</button>` : ''}<button class="ic" title="Share member link" data-c="${esc(c.code)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">🔗</button><button class="ic" title="Share organiser link" data-c="${esc(c.manageCode)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">✏️🔗</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteCode(this.dataset.k)">🗑️</button></div>`;
         l.appendChild(row);
       });
@@ -434,7 +473,7 @@
         const row = document.createElement('div'); row.className = "p";
         row.innerHTML = `
           <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(item.date) : 'Paid') : 'Not paid yet'}</span></div>
+          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span></div>
           <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
           <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button></div>`;
         tbody.appendChild(row);
@@ -507,7 +546,7 @@
       unsubscribeParty = onValue(partyRef, (snapshot) => {
         const data = snapshot.val() || {};
         if (true) {
-          document.getElementById('display-party-date').innerText = data.date || "—";
+          const pd = document.getElementById('display-party-date'); pd.dataset.raw = data.date || ''; pd.innerText = fmtDate(data.date);
           document.getElementById('display-party-host').innerText = data.host || "—";
           document.getElementById('display-party-loc').innerText = data.location || "—";
         }
@@ -564,7 +603,7 @@
 
     window.openPartyModal = function() {
       const dash=(i)=>{const t=document.getElementById(i).innerText;return t==='—'?'':t;};
-      document.getElementById('inputPartyDate').value = dash('display-party-date');
+      document.getElementById('inputPartyDate').value = document.getElementById('display-party-date').dataset.raw || '';
       document.getElementById('inputPartyHost').value = dash('display-party-host');
       document.getElementById('inputPartyLoc').value = dash('display-party-loc');
       document.getElementById('partyModal').style.display = 'flex';
@@ -573,7 +612,6 @@
 
     window.openScheduleModal = function() {
       document.getElementById('scheduleEntryId').value = "";
-      document.getElementById('schedCode').value = "";
       document.getElementById('schedMonthText').value = "";
       document.getElementById('schedHostName').value = "";
       document.getElementById('schedStatus').value = "Upcoming";
@@ -593,8 +631,7 @@
 
     window.editScheduleEntry = function(id, code, text, host, status) {
       document.getElementById('scheduleEntryId').value = id;
-      document.getElementById('schedCode').value = code;
-      document.getElementById('schedMonthText').value = text;
+      document.getElementById('schedMonthText').value = String(code || '').replace('_', '-');
       document.getElementById('schedHostName').value = host;
       document.getElementById('schedStatus').value = status;
       document.getElementById('scheduleModal').style.display = 'flex';
@@ -624,12 +661,12 @@
     document.getElementById('btnSaveSchedule').addEventListener('click', () => {
       const id = document.getElementById('scheduleEntryId').value;
       const payload = {
-        code: document.getElementById('schedCode').value,
-        text: document.getElementById('schedMonthText').value,
+        code: document.getElementById('schedMonthText').value.replace('-', '_'),
+        text: (() => { const m = document.getElementById('schedMonthText').value.split('-'); return m[1] ? MN[+m[1] - 1] + ' ' + m[0] : ''; })(),
         host: document.getElementById('schedHostName').value,
         status: document.getElementById('schedStatus').value
       };
-      if(!payload.code || !payload.host) return alert("Please add the host name and a sort code (like 2026_07).");
+      if(!payload.code || !payload.host) return alert("Please pick the month and add the host name.");
       if(id) {
         update(dref(`host_schedule/${id}`), payload).then(window.closeScheduleModal).catch(fail);
       } else {
@@ -647,6 +684,61 @@
       };
       if (!id) return;
       set(dref(`months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal).catch(fail);
+    });
+
+    // ---- Expenses (split evenly) ----
+    let expenses = {}, expLog = {};
+    const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
+    const logAct = (action, item, amount) => push(dref('expense_log'), { action, item, amount, at: new Date().toISOString(), by: S0 ? S0.role : '' }).catch(() => {});
+    onValue(dref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
+    onValue(dref('expense_log'), (sn) => { expLog = sn.val() || {}; renderExp(); });
+    onValue(dref('group_members'), () => renderExp());
+    function renderExp() {
+      const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
+      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
+      document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${n} member${n === 1 ? '' : 's'} · each share <b>${inr(share)}</b></span>`;
+      const L = document.getElementById('exp-list'); L.innerHTML = '';
+      if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
+      ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).forEach(k => {
+        const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', r = document.createElement('div'); r.className = 'p';
+        r.innerHTML = `<div class="av">🧾</div><div class="g"><b>${esc(e.item)}</b><span>${esc(fmtDate(e.date))} · paid by ${esc(who)}${n ? ' · ' + inr((parseFloat(e.amount) || 0) / n) + ' each' : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></div><div class="rt"><b>${inr(parseFloat(e.amount) || 0)}</b></div><div class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></div>`;
+        L.appendChild(r);
+      });
+      const B = document.getElementById('exp-bal'); B.innerHTML = '';
+      if (!n) B.innerHTML = '<div class="empty">Add members first to split expenses.</div>';
+      mem.forEach(k => {
+        const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - share;
+        const chip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
+        const r = document.createElement('div'); r.className = 'p';
+        r.innerHTML = `<div class="av">${esc((groupMembers[k].name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(groupMembers[k].name)}</b><span>Paid ${inr(paid)} · Share ${inr(share)}</span></div><div class="rt">${chip}</div>`;
+        B.appendChild(r);
+      });
+      const G = document.getElementById('exp-log'); G.innerHTML = '';
+      const lk = Object.keys(expLog).sort((a, b) => String(expLog[b].at).localeCompare(String(expLog[a].at))).slice(0, 30);
+      if (!lk.length) G.innerHTML = '<div class="empty">No updates yet.</div>';
+      lk.forEach(k => { const g = expLog[k], r = document.createElement('div'); r.className = 'p';
+        r.innerHTML = `<div class="g"><b>${esc(g.action)} · ${esc(g.item)}</b><span>${inr(parseFloat(g.amount) || 0)} · ${new Date(g.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`; G.appendChild(r); });
+    }
+    window.openExpModal = function(id) {
+      const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add members first (Members tab).');
+      document.getElementById('expPaid').innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('');
+      const e = id ? expenses[id] : null;
+      document.getElementById('expTitle').innerText = e ? 'Edit expense' : 'Add expense';
+      document.getElementById('expId').value = id || '';
+      document.getElementById('expItem').value = e ? e.item : '';
+      document.getElementById('expAmt').value = e ? e.amount : '';
+      document.getElementById('expDate').value = e ? (e.date || '') : new Date().toISOString().slice(0, 10);
+      document.getElementById('expNote').value = e ? (e.note || '') : '';
+      if (e && groupMembers[e.paidBy]) document.getElementById('expPaid').value = e.paidBy;
+      document.getElementById('expModal').style.display = 'flex';
+    };
+    window.closeExpModal = () => { document.getElementById('expModal').style.display = 'none'; };
+    window.deleteExp = (id) => { const e = expenses[id]; if (e && confirm('Delete this expense?')) remove(dref(`expenses/${id}`)).then(() => logAct('Deleted', e.item, e.amount)).catch(fail); };
+    document.getElementById('btnSaveExp').addEventListener('click', () => {
+      const id = document.getElementById('expId').value;
+      const p = { item: document.getElementById('expItem').value.trim(), amount: parseFloat(document.getElementById('expAmt').value) || 0, date: document.getElementById('expDate').value, paidBy: document.getElementById('expPaid').value, note: document.getElementById('expNote').value.trim(), updatedAt: new Date().toISOString() };
+      if (!p.item || p.amount <= 0) return alert('Add the item and a valid amount.');
+      (id ? update(dref(`expenses/${id}`), p) : push(dref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(() => { logAct(id ? 'Edited' : 'Added', p.item, p.amount); window.closeExpModal(); }).catch(fail);
     });
 
     syncDatabaseForMonth();
