@@ -97,6 +97,21 @@
     #exp-list,#exp-bal,#exp-log{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
     #exp-list .p,#exp-bal .p,#exp-log .p{border:1.5px solid var(--line);border-radius:var(--r);padding:12px;background:var(--card)}
     #exp-list>.empty,#exp-bal>.empty,#exp-log>.empty{grid-column:1/-1}
+    .app{padding:8px clamp(10px,2vw,32px) 28px}.tools{flex-wrap:wrap;justify-content:flex-end}
+    .top{margin-bottom:8px}.logo{font-size:18px}.logo img{width:34px;height:34px;border-radius:10px}.logo small{font-size:11px}
+    .month,.tbtn{padding:6px 10px;font-size:13px}
+    .tabs{margin-bottom:10px;padding:3px}.tabs button{padding:8px 6px;font-size:14px}
+    .card{padding:12px;margin-bottom:10px}
+    .hero h2{font-size:20px;margin:2px 0 4px}.hero .big{font-size:38px;top:6px}.hero p{margin:1px 0;font-size:14px}.hero small{font-size:12px}
+    .btn{padding:10px;font-size:14px;margin-top:8px}
+    .stats{gap:8px}.stat{margin-bottom:10px;padding:10px 12px}.stat .n{font-size:20px}.stat .l{font-size:12px}
+    .bar{height:8px;margin:6px 0 4px}h3{font-size:15px;margin:0 0 6px}
+    .p{padding:8px 0;gap:10px}.av{width:34px;height:34px;font-size:14px}.g b{font-size:14px}.g span{font-size:12px}
+    .chip{padding:2px 9px;font-size:12px}.ic{font-size:16px;padding:5px}
+    .next{padding:8px 10px;gap:10px;margin-bottom:6px}.date{width:46px;font-size:13px;padding:4px 0}.empty{padding:10px 0}
+    .sheet{padding:16px}.sheet label{margin:10px 0 4px;font-size:13px}.sheet input,.sheet select{padding:9px 12px;font-size:15px}
+    #payments-tbody .p,#members-list .p,#exp-list .p,#exp-bal .p,#exp-log .p{padding:8px 10px}
+    #payments-tbody,#members-list,#exp-list,#exp-bal,#exp-log,#schedule-timeline-container{gap:8px}
   </style>
 </head>
 <body class="locked">
@@ -134,17 +149,14 @@
         <select id="globalMonthSelector" class="month" aria-label="Choose month" onchange="window.handleMonthChange(this.value)"></select>
         <button class="tbtn" onclick="window.shareParty()">🔗 Share</button>
         <button class="tbtn" onclick="window.renameParty()">✏️ Name</button>
+        <button class="tbtn adm" onclick="window.switchTab('codes')">⚙ Parties</button>
         <button class="tbtn" onclick="window.doLogout()">Log out</button>
       </div>
     </div>
 
     <div class="tabs" role="tablist">
-      <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Home</button>
-      <button id="tab-btn-payments" onclick="window.switchTab('payments')">Payments</button>
+      <button id="tab-btn-home" class="on" onclick="window.switchTab('home')">Party</button>
       <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Expenses</button>
-      <button id="tab-btn-members" onclick="window.switchTab('members')">Members</button>
-      <button id="tab-btn-schedule" onclick="window.switchTab('schedule')">Hosts</button>
-      <button id="tab-btn-codes" class="adm" onclick="window.switchTab('codes')">Parties</button>
     </div>
 
     <!-- HOME -->
@@ -165,14 +177,14 @@
         <b id="progress-title">Let’s get started!</b>
         <div class="bar"><i id="progress-bar"></i></div>
         <span class="muted" id="waiting-text">No payments added yet</span>
-        <button class="btn soft" onclick="window.switchTab('payments')">See who has paid</button>
+        
       </div>
     </div></div></section>
 
     <!-- PAYMENTS -->
     <section id="view-payments" class="pane">
       <div class="card">
-        <div class="head"><h3>Who has paid</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
+        <div class="head"><h3>Members &amp; payments</h3><span id="tableMonthTitle" class="tag">June 2026</span></div>
         <div id="payments-tbody"></div>
       </div>
       <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
@@ -200,7 +212,7 @@
 
     <!-- PARTIES (admin) -->
     <section id="view-codes" class="pane">
-      <h3 style="margin:4px 2px 12px">Parties &amp; events</h3>
+      <div style="display:flex;gap:10px;align-items:center;margin:4px 2px 12px"><button class="tbtn" onclick="window.switchTab('home')">← Back</button><h3 style="margin:0">Parties &amp; events</h3></div>
       <div class="crow">
         <div><label for="cLabel">Party / event name</label><input type="text" id="cLabel" placeholder="e.g. Sunday Kitty Group"></div>
         <div><label for="cType">Type</label><select id="cType"><option>Kitty party</option><option>Family get-together</option><option>Event</option><option>Other</option></select></div>
@@ -475,7 +487,7 @@
           <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
           <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span></div>
           <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
-          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button></div>`;
+          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>${groupMembers[key] ? `<button class="ic" title="Edit member" data-k="${esc(key)}" onclick="window.editMember(this.dataset.k)">👤</button><button class="ic" title="Remove member" data-k="${esc(key)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button>` : ''}</div>`;
         tbody.appendChild(row);
       });
       if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “Add member” to start. 🐱</div>';
@@ -746,12 +758,14 @@
 
   <!-- Navigation Routing Scripts -->
   <script>
-    window.switchTab = function(targetTabId) {
+    window.switchTab = function(t) {
+      var g = { home: ['view-home', 'view-payments', 'view-schedule'], expenses: ['view-expenses'], codes: ['view-codes'] };
+      t = ({ payments: 'home', members: 'home', schedule: 'home' })[t] || t;
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
-      document.getElementById('view-' + targetTabId).classList.add('on');
-      document.getElementById('tab-btn-' + targetTabId).classList.add('on');
-    };
-  </script>
+      (g[t] || g.home).forEach(function(id) { document.getElementById(id).classList.add('on'); });
+      var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
+      window.scrollTo(0, 0);
+    };  </script>
 </body>
 </html>
