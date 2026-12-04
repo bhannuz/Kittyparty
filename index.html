@@ -101,10 +101,22 @@
     <div class="sheet">
       <img src="icons/icon-192.png" alt="">
       <h3 style="margin-top:12px">Meet Treat</h3>
-      <p class="muted">Enter your code to continue.<br>New here? Enter any 4-digit number to start your own party.</p>
+      <div id="loginBox"><p class="muted">Enter your code to continue</p>
       <input type="password" id="loginCode" placeholder="Group code" autocomplete="current-password" onkeydown="if(event.key==='Enter')window.doLogin()">
       <p id="loginErr"></p>
       <div class="row"><button class="save" onclick="window.doLogin()">Enter</button></div>
+      <button class="tbtn" style="width:100%;margin-top:10px" onclick="window.showReg(true)">Register new party</button></div>
+      <div id="regBox" style="display:none">
+        <p class="muted">Register your party / event</p>
+        <input type="text" id="rName" placeholder="Party / event name">
+        <select id="rType"><option>Kitty party</option><option>Family get-together</option><option>Event</option><option>Other</option></select>
+        <input type="text" id="rOrg" placeholder="Your name">
+        <input type="tel" id="rPhone" placeholder="Phone (optional)">
+        <input type="text" id="rCode" inputmode="numeric" maxlength="8" placeholder="Choose a code (4–8 digits)">
+        <p id="regErr" style="color:var(--danger);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0"></p>
+        <div class="row"><button class="save" onclick="window.doRegister()">Register</button></div>
+        <button class="tbtn" style="width:100%;margin-top:10px" onclick="window.showReg(false)">Back to login</button>
+      </div>
     </div>
   </div>
   <div class="app">
@@ -314,20 +326,32 @@
           const p = all[k], role = String(p.manageCode || '').toLowerCase() === lc ? 'manager' : (String(p.code || '').toLowerCase() === lc ? 'member' : null);
           if (role) { await update(ref(db, `parties/${k}`), { lastLogin: new Date().toISOString() }).catch(() => {}); saveSession({ role, pid: k, code }); location.href = location.pathname; return true; }
         }
-        if (/^\d{4,8}$/.test(code)) {
-          const used = (c) => Object.values(all).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
-          let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
-          const r = await push(ref(db, 'parties'), { name: 'My party', type: 'Kitty party', code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
-          saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname; return true;
-        }
       } catch (e) { document.getElementById('loginErr').innerText = 'Cannot reach database: ' + e.message; return null; }
       return false;
     }
-    window.doLogin = async () => { const r = await login(document.getElementById('loginCode').value); if (r === false) document.getElementById('loginErr').innerText = 'Wrong code, try again'; };
+    window.doLogin = async () => { const r = await login(document.getElementById('loginCode').value); if (r === false) document.getElementById('loginErr').innerText = 'Code not found. Check it, or tap “Register new party”.'; };
     (async () => {
       const p = new URLSearchParams(location.search).get('code');
       if (p) { await login(p); history.replaceState(null, '', location.pathname); }
     })();
+    window.showReg = (on) => {
+      document.getElementById('loginBox').style.display = on ? 'none' : ''; document.getElementById('regBox').style.display = on ? '' : 'none';
+      if (on) { const c = document.getElementById('loginCode').value.trim(); if (/^\d{4,8}$/.test(c)) document.getElementById('rCode').value = c; document.getElementById('regErr').innerText = ''; }
+    };
+    window.doRegister = async () => {
+      const v = (id) => document.getElementById(id).value.trim(), err = document.getElementById('regErr');
+      const name = v('rName'), org = v('rOrg'), code = v('rCode');
+      if (!name || !org) return err.innerText = 'Enter the party name and your name.';
+      if (!/^\d{4,8}$/.test(code)) return err.innerText = 'Code must be 4 to 8 digits.';
+      try {
+        const all = (await get(ref(db, 'parties'))).val() || {};
+        const used = (c) => Object.values(all).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
+        if (used(code)) return err.innerText = 'This code is already taken. Choose another.';
+        let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
+        const r = await push(ref(db, 'parties'), { name, type: v('rType'), organiser: org, phone: v('rPhone'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
+        saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname;
+      } catch (e) { err.innerText = 'Cannot register: ' + e.message; }
+    };
     let parties = {};
     onValue(ref(db, 'parties'), (snap) => {
       parties = snap.val() || {};
@@ -344,7 +368,7 @@
       const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       Object.keys(parties).forEach(k => {
         const c = parties[k], row = document.createElement('div'); row.className = 'p'; row.style.flexWrap = 'wrap';
-        row.innerHTML = `<div class="av">${esc((c.name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.name)}${k === PID ? ' · viewing' : ''}</b><span>${esc(c.type || '')} · Member code: <b>${esc(c.code)}</b> · Organiser code: <b>${esc(c.manageCode)}</b></span><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
+        row.innerHTML = `<div class="av">${esc((c.name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(c.name)}${k === PID ? ' · viewing' : ''}</b><span>${esc(c.type || '')}${c.organiser ? ' · ' + esc(c.organiser) : ''}${c.phone ? ' · ' + esc(c.phone) : ''} · Member code: <b>${esc(c.code)}</b> · Organiser code: <b>${esc(c.manageCode)}</b></span><span>Created ${d(c.created)} · Last login ${d(c.lastLogin)}</span></div>
           <div class="acts" style="flex-wrap:wrap">${k !== PID ? `<button class="ic" title="Open" data-k="${esc(k)}" onclick="window.openParty(this.dataset.k)">📂</button>` : ''}<button class="ic" title="Share member link" data-c="${esc(c.code)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">🔗</button><button class="ic" title="Share organiser link" data-c="${esc(c.manageCode)}" data-n="${esc(c.name)}" onclick="window.shareCode(this.dataset.c,this.dataset.n)">✏️🔗</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteCode(this.dataset.k)">🗑️</button></div>`;
         l.appendChild(row);
       });
