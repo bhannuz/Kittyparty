@@ -213,7 +213,7 @@
       </div>
     </div>
 
-    <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b></div>
+    <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b><button class="tbtn" style="margin-left:auto" onclick="window.shareSummary()">📲 Share</button></div>
 
     <div class="tabs" role="tablist">
       <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">Members &amp; Payments</button>
@@ -336,7 +336,7 @@
       <label for="mmName">Name</label>
       <input type="text" id="mmName" placeholder="e.g. Priya Gupta">
       <div class="two">
-        <div><label for="mmPhone">Phone</label><input type="tel" id="mmPhone" placeholder="optional"></div>
+        <div><label for="mmPhone">📞 Mobile (WhatsApp)</label><input type="tel" id="mmPhone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit number"></div>
         <div><label for="mmAmount">Amount (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
       </div>
       <label>Family members coming (include the member)</label>
@@ -602,6 +602,7 @@
       renderPayments();
     });
 
+    const cleanPhone = (v) => String(v || '').replace(/[\s\-().]/g, '');
     const cnt = (id) => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
     const famText = (m) => (m && ((m.ladies || 0) + (m.gents || 0) + (m.kids || 0))) ? `👩 ${m.ladies || 0} · 👨 ${m.gents || 0} · 🧒 ${m.kids || 0}` : '';
     window.closeDetail = () => { document.getElementById('detailModal').style.display = 'none'; };
@@ -643,6 +644,7 @@
         <div class="dsec">Expenses paid by ${esc((m.name || '').split(' ')[0])}</div>
         <div class="dbox">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div>
         <div class="row"><button class="cancel" onclick="window.closeDetail()">Close</button><button class="save edt" data-k="${esc(id)}" onclick="window.detailPay(this.dataset.k)">Update payment</button></div>
+        <button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" data-k="${esc(id)}" onclick="window.waMember(this.dataset.k)">💬 Send on WhatsApp</button>
         <button class="tbtn edt" style="width:100%;margin-top:10px" data-k="${esc(id)}" onclick="window.detailEdit(this.dataset.k)">Edit member details</button>`;
       document.getElementById('detailModal').style.display = 'flex';
     };
@@ -675,8 +677,9 @@
     });
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
-      const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
+      const payload = { name: document.getElementById('mmName').value.trim(), phone: cleanPhone(document.getElementById('mmPhone').value), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
       if (!payload.name) return alert("Please add the member’s name.");
+      if (payload.phone && !/^\+?\d{10,15}$/.test(payload.phone)) return alert("Enter a valid mobile number (10 digits), or leave it empty.");
       (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
     });
 
@@ -952,6 +955,43 @@
         window.openGathering(gid);
       } catch (e) { fail(e); }
     });
+
+    // ---- WhatsApp sharing ----
+    const waNum = (ph) => { let d = String(ph || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d; };
+    const waOpen = (num, text) => window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank');
+    function waData() {
+      const rows = {};
+      Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: 'Pending', date: '' });
+      Object.keys(monthPayments).forEach(k => { if (rows[k]) rows[k] = Object.assign({}, rows[k], monthPayments[k]); });
+      const ids = Object.keys(rows), n = ids.length;
+      const eids = Object.keys(expenses), etotal = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? etotal / n : 0;
+      const spent = (id) => eids.reduce((t, k) => t + (expenses[k].paidBy === id ? (parseFloat(expenses[k].amount) || 0) : 0), 0);
+      const raw = document.getElementById('display-party-date').dataset.raw || '';
+      const host = document.getElementById('display-party-host').innerText, loc = document.getElementById('display-party-loc').innerText;
+      const gp = parties[PID] ? parties[PID].name : '', pn = document.getElementById('gname').innerText;
+      const head = `*🎉 ${pn || gp}${pn && gp ? ' · ' + gp : ''}*\n` + (raw ? `📅 ${fmtDate(raw)}\n` : '') + (loc && loc !== '—' ? `📍 ${loc}\n` : '') + (host && host !== '—' ? `🏠 Host: ${host}\n` : '');
+      return { rows, ids, n, eids, etotal, share, spent, head };
+    }
+    window.shareSummary = () => {
+      const d = waData(); let paid = 0, cnt = 0, L = 0, G = 0, K = 0;
+      const lines = d.ids.map(k => { const r = d.rows[k], ok = r.status === 'Paid', a = parseFloat(r.amount) || 0; if (ok) { paid += a; cnt++; } return `${ok ? '✅' : '⏳'} ${r.name} – ${inr(a)}`; });
+      Object.values(groupMembers).forEach(m => { L += m.ladies || 0; G += m.gents || 0; K += m.kids || 0; });
+      let t = d.head + `\n💰 Collected ${inr(paid)} · ${cnt} of ${d.n} paid\n` + lines.join('\n');
+      if (L + G + K) t += `\n\n👥 ${L + G + K} people (👩 ${L} · 👨 ${G} · 🧒 ${K})`;
+      if (d.eids.length) {
+        t += `\n\n🧾 Expenses ${inr(d.etotal)} · each share ${inr(d.share)}`;
+        d.ids.forEach(k => { const net = d.spent(k) - d.share, nm = d.rows[k].name; if (net > 0.005) t += `\n• ${nm} gets back ${inr(net)}`; else if (net < -0.005) t += `\n• ${nm} owes ${inr(-net)}`; });
+      }
+      waOpen('', t + '\n\n– Meet Treat');
+    };
+    window.waMember = (id) => {
+      const m = groupMembers[id]; if (!m) return;
+      const d = waData(), r = d.rows[id] || {}, ok = r.status === 'Paid', net = d.spent(id) - d.share;
+      let t = `Hi ${(m.name || '').split(' ')[0]}! 👋\n` + d.head + `\n💰 Your amount: ${inr(parseFloat(r.amount) || 0)} – ${ok ? '✅ Paid' + (r.date ? ' on ' + fmtDate(r.date) : '') : '⏳ Waiting'}`;
+      if (famText(m)) t += `\n👨‍👩‍👧 Family: ${famText(m)}`;
+      if (d.eids.length) t += `\n🧾 Expenses: you paid ${inr(d.spent(id))}, your share ${inr(d.share)} → ` + (net > 0.005 ? `you get back ${inr(net)}` : (net < -0.005 ? `you owe ${inr(-net)}` : 'settled'));
+      waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
+    };
 
     window.toggleProfile = (e) => { e.stopPropagation(); document.getElementById('profMenu').classList.toggle('open'); };
     document.addEventListener('click', () => document.getElementById('profMenu').classList.remove('open'));
