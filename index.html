@@ -137,6 +137,13 @@
     .stats{grid-template-columns:repeat(3,1fr)}.stat .l{line-height:1.25}.stat .l.sm{font-size:11px;margin-top:2px}
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.actions .btn{margin:0}
     body:not(.edit) .actions{display:none!important}
+    body:not(.edit) .edt{display:none!important}
+    #detailModal .sheet{max-height:88vh;overflow:auto}
+    .dh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.dh .av{width:48px;height:48px;font-size:20px}.dh h3{margin:0;font-size:20px}
+    .dsec{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.4px}
+    .dbox{border:1.5px solid var(--line);border-radius:12px;padding:4px 12px}
+    .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.hrow:first-child{border-top:0}
+    .hrow span.s{display:block;font-size:12px;color:var(--soft);font-weight:600}
     .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   </style>
 </head>
@@ -223,10 +230,8 @@
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
-      <h3 style="margin:4px 2px 10px">Items</h3>
-      <div id="exp-list"></div>
-      <h3 style="margin:18px 2px 10px">Split evenly · who owes whom</h3>
-      <div id="exp-bal"></div>
+      <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
+      <details class="acc"><summary>⚖️ Split evenly · who owes whom</summary><div id="exp-bal"></div></details>
     </section>
 
     <!-- MEMBERS -->
@@ -316,6 +321,11 @@
       </div>
       <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
+  </div>
+
+  <!-- Member details -->
+  <div id="detailModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closeDetail()">
+    <div class="sheet" id="detBody"></div>
   </div>
 
   <!-- Party form -->
@@ -514,6 +524,7 @@
           <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span>${famText(groupMembers[key]) ? `<span>${famText(groupMembers[key])}</span>` : ''}</div>
           <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
           <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>${groupMembers[key] ? `<button class="ic" title="Edit member" data-k="${esc(key)}" onclick="window.editMember(this.dataset.k)">👤</button><button class="ic" title="Remove member" data-k="${esc(key)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button>` : ''}</div>`;
+        if (groupMembers[key]) { row.style.cursor = 'pointer'; row.title = 'Tap to see details'; row.addEventListener('click', (e) => { if (!e.target.closest('.acts')) window.showMember(key); }); }
         tbody.appendChild(row);
       });
       if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “Add member” to start. 🐱</div>';
@@ -544,6 +555,48 @@
 
     const cnt = (id) => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
     const famText = (m) => (m && ((m.ladies || 0) + (m.gents || 0) + (m.kids || 0))) ? `👩 ${m.ladies || 0} · 👨 ${m.gents || 0} · 🧒 ${m.kids || 0}` : '';
+    window.closeDetail = () => { document.getElementById('detailModal').style.display = 'none'; };
+    window.detailPay = (id) => {
+      const m = groupMembers[id] || {}, r = monthPayments[id];
+      window.closeDetail();
+      window.editRecord(id, m.name || '', r ? (r.status || 'Pending') : 'Pending', r ? (r.date || '') : '', r && r.amount != null ? r.amount : (m.amount || 0));
+    };
+    window.detailEdit = (id) => { window.closeDetail(); window.editMember(id); };
+    window.showMember = function(id) {
+      const m = groupMembers[id]; if (!m) return;
+      const rec = monthPayments[id], n = Object.keys(groupMembers).length;
+      const people = (m.ladies || 0) + (m.gents || 0) + (m.kids || 0);
+      let hist = Object.values(m.history || {}).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      if (!hist.length && rec && rec.status === 'Paid') hist = [{ amount: rec.amount, status: 'Paid', date: rec.date, at: '' }];
+      const paidTotal = hist.reduce((t, h) => t + (h.status === 'Paid' ? (parseFloat(h.amount) || 0) : 0), 0);
+      const eids = Object.keys(expenses);
+      const mine = eids.filter(k => expenses[k].paidBy === id).sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || '')));
+      const spent = mine.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0);
+      const total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, net = spent - share;
+      const isPaid = rec && rec.status === 'Paid';
+      const stChip = `<span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span>`;
+      const curAmt = rec && rec.amount != null ? rec.amount : (m.amount || 0);
+      const when = (h) => h.date ? fmtDate(h.date) : (h.at ? new Date(h.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+      const histHtml = hist.length ? hist.map(h => `<div class="hrow"><div><b>${inr(parseFloat(h.amount) || 0)}</b><span class="s">${esc(when(h))}${h.at ? ' · saved ' + esc(new Date(h.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</span></div><span class="chip ${h.status === 'Paid' ? 'ok' : 'wait'}">${h.status === 'Paid' ? 'Paid' : 'Waiting'}</span></div>`).join('') : '<div class="empty">No payments saved yet.</div>';
+      const expHtml = mine.length ? mine.map(k => `<div class="hrow"><div><b>${esc(expenses[k].item)}</b><span class="s">${esc(fmtDate(expenses[k].date))}</span></div><b>${inr(parseFloat(expenses[k].amount) || 0)}</b></div>`).join('') : '<div class="empty">No expenses paid yet.</div>';
+      const balChip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
+      document.getElementById('detBody').innerHTML = `
+        <div class="dh"><div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(m.name)}</h3><span class="muted">${m.phone ? '📞 ' + esc(m.phone) : 'No phone added'}</span></div></div>
+        <div class="dsec">Details</div>
+        <div class="dbox">
+          <div class="hrow"><span>Monthly amount</span><b>${inr(parseFloat(m.amount) || 0)}</b></div>
+          <div class="hrow"><span>Family coming</span><b>${people ? people + ' · ' + famText(m) : '—'}</b></div>
+        </div>
+        <div class="dsec">This payment</div>
+        <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
+        <div class="dsec">Payment history${paidTotal ? ' · total paid ' + inr(paidTotal) : ''}</div>
+        <div class="dbox">${histHtml}</div>
+        <div class="dsec">Expenses paid by ${esc((m.name || '').split(' ')[0])}</div>
+        <div class="dbox">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div>
+        <div class="row"><button class="cancel" onclick="window.closeDetail()">Close</button><button class="save edt" data-k="${esc(id)}" onclick="window.detailPay(this.dataset.k)">Update payment</button></div>
+        <button class="tbtn edt" style="width:100%;margin-top:10px" data-k="${esc(id)}" onclick="window.detailEdit(this.dataset.k)">Edit member details</button>`;
+      document.getElementById('detailModal').style.display = 'flex';
+    };
     window.openMemberModal = function() {
       ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids'].forEach(i => document.getElementById(i).value = "");
       document.getElementById('mmTitle').innerText = "Add member";
@@ -729,7 +782,10 @@
         amount: parseFloat(document.getElementById('memberAmount').value) || 0
       };
       if (!id) return;
-      set(dref(`months/${currentMonthKey}/members/${id}`), payload).then(window.closeModal).catch(fail);
+      set(dref(`months/${currentMonthKey}/members/${id}`), payload).then(() => {
+        if (groupMembers[id]) push(dref(`group_members/${id}/history`), { amount: payload.amount, status: payload.status, date: payload.date, at: new Date().toISOString() }).catch(() => {});
+        window.closeModal();
+      }).catch(fail);
     });
 
     // ---- Expenses (split evenly) ----
