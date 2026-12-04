@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Meet Treat</title>
   <meta name="theme-color" content="#1b9a94">
   <link rel="manifest" href="manifest.webmanifest">
@@ -94,9 +94,9 @@
     body:not(.edit) .ic,body:not(.edit) [onclick*="openMemberModal"],body:not(.edit) [onclick*="openPartyModal"],body:not(.edit) [onclick*="openScheduleModal"],body:not(.edit) [onclick*="shareParty"],body:not(.edit) [onclick*="renameParty"],body:not(.edit) [onclick*="openExpModal"],body:not(.edit) [onclick*="openModal"]{display:none!important}
     .crow{display:grid;gap:10px;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;margin-bottom:14px}@media(max-width:600px){.crow{grid-template-columns:1fr}}
     .crow .btn{margin:0}
-    #exp-list,#exp-bal,#exp-log{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-    #exp-list .p,#exp-bal .p,#exp-log .p{border:1.5px solid var(--line);border-radius:var(--r);padding:12px;background:var(--card)}
-    #exp-list>.empty,#exp-bal>.empty,#exp-log>.empty{grid-column:1/-1}
+    #exp-list,#exp-bal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+    #exp-list .p,#exp-bal .p{border:1.5px solid var(--line);border-radius:var(--r);padding:12px;background:var(--card)}
+    #exp-list>.empty,#exp-bal>.empty{grid-column:1/-1}
     .app{padding:8px clamp(10px,2vw,32px) 28px}.tools{flex-wrap:wrap;justify-content:flex-end}
     .top{margin-bottom:8px}.logo{font-size:18px}.logo img{width:34px;height:34px;border-radius:10px}.logo small{font-size:11px}
     .month,.tbtn{padding:6px 10px;font-size:13px}
@@ -110,8 +110,8 @@
     .chip{padding:2px 9px;font-size:12px}.ic{font-size:16px;padding:5px}
     .next{padding:8px 10px;gap:10px;margin-bottom:6px}.date{width:46px;font-size:13px;padding:4px 0}.empty{padding:10px 0}
     .sheet{padding:16px}.sheet label{margin:10px 0 4px;font-size:13px}.sheet input,.sheet select{padding:9px 12px;font-size:15px}
-    #payments-tbody .p,#members-list .p,#exp-list .p,#exp-bal .p,#exp-log .p{padding:8px 10px}
-    #payments-tbody,#members-list,#exp-list,#exp-bal,#exp-log,#schedule-timeline-container{gap:8px}
+    #payments-tbody .p,#members-list .p,#exp-list .p,#exp-bal .p{padding:8px 10px}
+    #payments-tbody,#members-list,#exp-list,#exp-bal,#schedule-timeline-container{gap:8px}
     .profile{position:relative}
     .pbtn{display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer}
     .pav{width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;font-weight:800}
@@ -131,7 +131,13 @@
     .logo .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     #tableMonthTitle,#currentSelectedMonthText{display:none}
     [hidden]{display:none!important}
-    @media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:0;border-width:1.5px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:40}.app{padding-bottom:88px}}
+    .tabs{top:calc(6px + env(safe-area-inset-top,0px))}
+    @media(max-width:380px){.tabs button{font-size:12px;padding:8px 2px}}
+    .g span{display:block}
+    .stats{grid-template-columns:repeat(3,1fr)}.stat .l{line-height:1.25}.stat .l.sm{font-size:11px;margin-top:2px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.actions .btn{margin:0}
+    body:not(.edit) .actions{display:none!important}
+    .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   </style>
 </head>
 <body class="locked">
@@ -187,10 +193,16 @@
       <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Split &amp; Expenses</button>
     </div>
 
+    <div class="actions" id="actions">
+      <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
+      <button class="btn" onclick="window.openExpModal()">+ Add expense</button>
+    </div>
+
     <section id="view-home" class="pane on">
       <div class="stats">
         <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
-        <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">friends paid</div></div>
+        <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">members paid</div></div>
+        <div class="card stat"><div class="n" id="people-count">0</div><div class="l">people coming</div><div class="l sm" id="people-detail">👩 0 · 👨 0 · 🧒 0</div></div>
       </div>
       <div class="card" hidden>
         <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
@@ -207,18 +219,14 @@
       </div>
       
     </details>
-    <button class="btn" style="margin-top:0" onclick="window.openMemberModal()">+ Add member</button>
 
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
-      <button class="btn" style="margin:0 0 16px" onclick="window.openExpModal()">+ Add expense</button>
       <h3 style="margin:4px 2px 10px">Items</h3>
       <div id="exp-list"></div>
       <h3 style="margin:18px 2px 10px">Split evenly · who owes whom</h3>
       <div id="exp-bal"></div>
-      <h3 style="margin:18px 2px 10px">All updates</h3>
-      <div id="exp-log"></div>
     </section>
 
     <!-- MEMBERS -->
@@ -299,6 +307,12 @@
       <div class="two">
         <div><label for="mmPhone">Phone</label><input type="tel" id="mmPhone" placeholder="optional"></div>
         <div><label for="mmAmount">Monthly (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
+      </div>
+      <label>Family members coming (include the member)</label>
+      <div class="three">
+        <div><label for="mmLadies" style="margin-top:0">👩 Ladies</label><input type="number" id="mmLadies" inputmode="numeric" min="0" placeholder="0"></div>
+        <div><label for="mmGents" style="margin-top:0">👨 Gents</label><input type="number" id="mmGents" inputmode="numeric" min="0" placeholder="0"></div>
+        <div><label for="mmKids" style="margin-top:0">🧒 Kids</label><input type="number" id="mmKids" inputmode="numeric" min="0" placeholder="0"></div>
       </div>
       <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
@@ -497,12 +511,15 @@
         const row = document.createElement('div'); row.className = "p";
         row.innerHTML = `
           <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span></div>
+          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid on ' + esc(fmtDate(item.date)) : 'Paid') : 'Not paid yet'}</span>${famText(groupMembers[key]) ? `<span>${famText(groupMembers[key])}</span>` : ''}</div>
           <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
           <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button>${groupMembers[key] ? `<button class="ic" title="Edit member" data-k="${esc(key)}" onclick="window.editMember(this.dataset.k)">👤</button><button class="ic" title="Remove member" data-k="${esc(key)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button>` : ''}</div>`;
         tbody.appendChild(row);
       });
       if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “Add member” to start. 🐱</div>';
+      const tot = Object.keys(groupMembers).reduce((a, k) => { const m = groupMembers[k]; a.l += m.ladies || 0; a.g += m.gents || 0; a.k += m.kids || 0; return a; }, { l: 0, g: 0, k: 0 });
+      document.getElementById('people-count').innerText = tot.l + tot.g + tot.k;
+      document.getElementById('people-detail').innerText = `👩 ${tot.l} · 👨 ${tot.g} · 🧒 ${tot.k}`;
       document.getElementById('member-count').innerText = `${paidCount} of ${count}`;
       document.getElementById('total-paid').innerText = `₹${totalSum.toLocaleString('en-IN')}`;
       document.getElementById('progress-bar').style.width = (count ? Math.round(paidCount / count * 100) : 0) + '%';
@@ -525,8 +542,10 @@
       renderPayments();
     });
 
+    const cnt = (id) => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
+    const famText = (m) => (m && ((m.ladies || 0) + (m.gents || 0) + (m.kids || 0))) ? `👩 ${m.ladies || 0} · 👨 ${m.gents || 0} · 🧒 ${m.kids || 0}` : '';
     window.openMemberModal = function() {
-      ['mmId','mmName','mmPhone','mmAmount'].forEach(i => document.getElementById(i).value = "");
+      ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids'].forEach(i => document.getElementById(i).value = "");
       document.getElementById('mmTitle').innerText = "Add member";
       document.getElementById('memberModal').style.display = 'flex';
     };
@@ -538,6 +557,9 @@
       document.getElementById('mmName').value = m.name || "";
       document.getElementById('mmPhone').value = m.phone || "";
       document.getElementById('mmAmount').value = m.amount || "";
+      document.getElementById('mmLadies').value = m.ladies || "";
+      document.getElementById('mmGents').value = m.gents || "";
+      document.getElementById('mmKids').value = m.kids || "";
       document.getElementById('memberModal').style.display = 'flex';
     };
     window.deleteMember = function(id) {
@@ -545,7 +567,7 @@
     };
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
-      const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0 };
+      const payload = { name: document.getElementById('mmName').value.trim(), phone: document.getElementById('mmPhone').value.trim(), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
       if (!payload.name) return alert("Please add the member’s name.");
       (id ? update(dref(`group_members/${id}`), payload) : push(dref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
     });
@@ -711,11 +733,9 @@
     });
 
     // ---- Expenses (split evenly) ----
-    let expenses = {}, expLog = {};
+    let expenses = {};
     const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
-    const logAct = (action, item, amount) => push(dref('expense_log'), { action, item, amount, at: new Date().toISOString(), by: S0 ? S0.role : '' }).catch(() => {});
     onValue(dref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
-    onValue(dref('expense_log'), (sn) => { expLog = sn.val() || {}; renderExp(); });
     onValue(dref('group_members'), () => renderExp());
     function renderExp() {
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
@@ -737,14 +757,9 @@
         r.innerHTML = `<div class="av">${esc((groupMembers[k].name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(groupMembers[k].name)}</b><span>Paid ${inr(paid)} · Share ${inr(share)}</span></div><div class="rt">${chip}</div>`;
         B.appendChild(r);
       });
-      const G = document.getElementById('exp-log'); G.innerHTML = '';
-      const lk = Object.keys(expLog).sort((a, b) => String(expLog[b].at).localeCompare(String(expLog[a].at))).slice(0, 30);
-      if (!lk.length) G.innerHTML = '<div class="empty">No updates yet.</div>';
-      lk.forEach(k => { const g = expLog[k], r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="g"><b>${esc(g.action)} · ${esc(g.item)}</b><span>${inr(parseFloat(g.amount) || 0)} · ${new Date(g.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>`; G.appendChild(r); });
     }
     window.openExpModal = function(id) {
-      const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add members first (Members tab).');
+      const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
       document.getElementById('expPaid').innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('');
       const e = id ? expenses[id] : null;
       document.getElementById('expTitle').innerText = e ? 'Edit expense' : 'Add expense';
@@ -757,12 +772,12 @@
       document.getElementById('expModal').style.display = 'flex';
     };
     window.closeExpModal = () => { document.getElementById('expModal').style.display = 'none'; };
-    window.deleteExp = (id) => { const e = expenses[id]; if (e && confirm('Delete this expense?')) remove(dref(`expenses/${id}`)).then(() => logAct('Deleted', e.item, e.amount)).catch(fail); };
+    window.deleteExp = (id) => { const e = expenses[id]; if (e && confirm('Delete this expense?')) remove(dref(`expenses/${id}`)).catch(fail); };
     document.getElementById('btnSaveExp').addEventListener('click', () => {
       const id = document.getElementById('expId').value;
       const p = { item: document.getElementById('expItem').value.trim(), amount: parseFloat(document.getElementById('expAmt').value) || 0, date: document.getElementById('expDate').value, paidBy: document.getElementById('expPaid').value, note: document.getElementById('expNote').value.trim(), updatedAt: new Date().toISOString() };
       if (!p.item || p.amount <= 0) return alert('Add the item and a valid amount.');
-      (id ? update(dref(`expenses/${id}`), p) : push(dref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(() => { logAct(id ? 'Edited' : 'Added', p.item, p.amount); window.closeExpModal(); }).catch(fail);
+      (id ? update(dref(`expenses/${id}`), p) : push(dref('expenses'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeExpModal).catch(fail);
     });
 
     window.toggleProfile = (e) => { e.stopPropagation(); document.getElementById('profMenu').classList.toggle('open'); };
@@ -787,6 +802,7 @@
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
       (g[t] || g.members).forEach(function(id) { document.getElementById(id).classList.add('on'); });
       var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
+      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes');
       window.scrollTo(0, 0);
     };  </script>
 </body>
