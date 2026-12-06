@@ -138,7 +138,7 @@
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.actions .btn{margin:0}
     body:not(.edit) .actions{display:none!important}
     body:not(.edit) .edt{display:none!important}
-    body.plist .tabs,body.plist .actions,body.plist #gbar,body.plist #view-home,body.plist #view-payments,body.plist #view-expenses,body.plist #view-food,body.plist .pinfo,body.plist .pmenu button[onclick*="openPartyModal"]{display:none!important}
+    body.plist .tabs,body.plist .actions,body.plist #gbar,body.plist #view-home,body.plist #view-payments,body.plist #view-expenses,body.plist #view-food,body.plist .pinfo,body.plist .pmenu button[onclick*="shareSummary"],body.plist .pmenu button[onclick*="openPartyModal"]{display:none!important}
     body:not(.plist) #view-parties{display:none!important}
     .gbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}.gbar b{font-size:16px;overflow-wrap:anywhere}
     .gcard .tag{white-space:nowrap}.gcard{cursor:pointer}.gcard:hover{border-color:var(--pri)}
@@ -178,6 +178,9 @@
     #food-list .p{padding:7px 0;gap:8px}#food-list .av{width:28px;height:28px;font-size:13px}#food-list .g b{font-size:14px}#food-list .g span{font-size:12px}
     .sbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
     .sbtn{width:auto;flex:none;border:0;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;background:var(--pri);color:var(--pri-ink);cursor:pointer}
+    .pcode{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pcode small{display:block;font-size:11px;color:var(--soft);font-weight:700;margin-bottom:4px}
+    .pcode .cr{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px;font-weight:600}.pcode .cr span{color:var(--soft);min-width:66px}.pcode .cr b{flex:1;font-size:15px;letter-spacing:.5px;overflow-wrap:anywhere}
+    .pmenu .pcode button.cp{display:inline-block;width:auto;padding:4px 10px;font-size:12px;background:var(--pri-soft);color:var(--pri);border-radius:99px}
   </style>
 </head>
 <body class="locked">
@@ -218,6 +221,8 @@
           <div id="profMenu" class="pmenu">
             <div class="pinfo"><small>Hosting this month</small><h4 id="display-party-host">—</h4>
               <p>📅 <span id="display-party-date">—</span></p><p>📍 <span id="display-party-loc">—</span></p></div>
+            <div class="pcode" id="pcode"></div>
+            <button onclick="window.shareSummary()">📲 Share on WhatsApp</button>
             <button onclick="window.openPartyModal()">✏️ Change details</button>
             <button onclick="window.shareParty()">🔗 Share with members</button>
             <button onclick="window.renameParty()">🏷️ Rename party</button>
@@ -228,7 +233,7 @@
       </div>
     </div>
 
-    <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b><button class="tbtn" style="margin-left:auto" onclick="window.shareSummary()">📲 Share</button></div>
+    <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b></div>
 
     <div class="tabs" role="tablist">
       <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">👥 Members</button>
@@ -281,7 +286,8 @@
         <div class="card stat"><div class="n" id="food-fam">0</div><div class="l">families bringing</div></div>
         <div class="card stat"><div class="n" id="food-yet">0</div><div class="l">yet to choose</div></div>
       </div>
-      <div class="card"><h3>Who brings what</h3><div id="food-list"></div><p class="muted" id="food-yet-names" style="margin:8px 0 0"></p></div>
+      <p class="muted" id="food-yet-names" style="margin:0 2px 10px"></p>
+      <details class="acc"><summary>🍽️ Who brings what</summary><div id="food-list"></div></details>
       <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div>
     </section>
 
@@ -546,7 +552,15 @@
         const sm = document.getElementById('partyTitle'); if (sm && cur) { sm.innerText = cur.name; document.title = cur.name + ' · Meet Treat'; }
       }
       renderParties();
+      renderCodes();
     });
+    function renderCodes() {
+      const el = document.getElementById('pcode'), p = parties[PID]; if (!el || !p) return;
+      const mgr = S0 && (S0.role === 'manager' || S0.role === 'admin');
+      const row = (label, c) => `<div class="cr"><span>${label}</span><b>${esc(c)}</b><button class="cp" data-c="${esc(c)}" onclick="window.copyCode(this.dataset.c)">Copy</button></div>`;
+      el.innerHTML = '<small>🔑 Party code</small>' + row('Members', p.code) + (mgr && p.manageCode ? row('Organiser', p.manageCode) : '');
+    }
+    window.copyCode = (c) => { if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => alert('Code copied: ' + c)).catch(() => prompt('Copy this code', c)); else prompt('Copy this code', c); };
     function renderParties() {
       const l = document.getElementById('codes-list'); l.innerHTML = '';
       const d = (x) => x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
