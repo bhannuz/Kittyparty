@@ -176,6 +176,8 @@
     .acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts2 .btn{margin:0;padding:12px 6px;font-size:14px}
     body:not(.edit) .acts2{grid-template-columns:1fr}
     #food-list .p{padding:7px 0;gap:8px}#food-list .av{width:28px;height:28px;font-size:13px}#food-list .g b{font-size:14px}#food-list .g span{font-size:12px}
+    .sbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+    .sbtn{width:auto;flex:none;border:0;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;background:var(--pri);color:var(--pri-ink);cursor:pointer}
   </style>
 </head>
 <body class="locked">
@@ -240,10 +242,6 @@
       <div id="parties-grid" class="grid"></div>
     </section>
 
-    <div class="actions" id="actions">
-      <button class="btn" onclick="window.openMemberModal()">+ Add member</button>
-      <button class="btn" onclick="window.openExpModal()">+ Add expense</button>
-    </div>
 
     <section id="view-home" class="pane on">
       <div class="stats">
@@ -261,6 +259,7 @@
     <!-- PAYMENTS -->
     <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
       <div class="card">
+        <div class="sbar"><span class="muted">Tap a member to see details</span><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></div>
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
       </div>
@@ -269,6 +268,7 @@
 
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
+      <div class="sbar"><b>Expenses</b><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button></div>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
       <details class="acc"><summary>⚖️ Split evenly · who owes whom</summary><div id="exp-bal"></div></details>
@@ -624,7 +624,8 @@
         if (groupMembers[key]) { row.style.cursor = 'pointer'; row.title = 'Tap to see details'; row.addEventListener('click', (e) => { if (!e.target.closest('.acts')) window.showMember(key); }); }
         tbody.appendChild(row);
       });
-      if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “Add member” to start. 🐱</div>';
+      if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
+      if (!count && !window.__membersOpened && document.body.classList.contains('edit')) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
       const tot = Object.keys(groupMembers).reduce((a, k) => { const m = groupMembers[k]; a.l += m.ladies || 0; a.g += m.gents || 0; a.k += m.kids || 0; return a; }, { l: 0, g: 0, k: 0 });
       document.getElementById('people-count').innerText = tot.l + tot.g + tot.k;
       document.getElementById('people-detail').innerText = `👩 ${tot.l} · 👨 ${tot.g} · 🧒 ${tot.k}`;
