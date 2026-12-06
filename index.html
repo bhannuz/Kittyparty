@@ -138,7 +138,7 @@
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.actions .btn{margin:0}
     body:not(.edit) .actions{display:none!important}
     body:not(.edit) .edt{display:none!important}
-    body.plist .tabs,body.plist .actions,body.plist #gbar,body.plist #view-home,body.plist #view-payments,body.plist #view-expenses,body.plist .pinfo,body.plist .pmenu button[onclick*="openPartyModal"]{display:none!important}
+    body.plist .tabs,body.plist .actions,body.plist #gbar,body.plist #view-home,body.plist #view-payments,body.plist #view-expenses,body.plist #view-food,body.plist .pinfo,body.plist .pmenu button[onclick*="openPartyModal"]{display:none!important}
     body:not(.plist) #view-parties{display:none!important}
     .gbar{display:flex;align-items:center;gap:10px;margin:0 0 8px}.gbar b{font-size:16px;overflow-wrap:anywhere}
     .gcard .tag{white-space:nowrap}.gcard{cursor:pointer}.gcard:hover{border-color:var(--pri)}
@@ -163,6 +163,19 @@
     #payments-tbody .rt{gap:2px}#payments-tbody .rt b{font-size:14px}
     #payments-tbody .chip{padding:1px 8px;font-size:11px}
     #payments-tbody .ic{padding:4px}
+    .top .logo{min-width:0}.top #tools,.top #profile{min-width:0;max-width:46vw}
+    .pbtn{max-width:100%;min-width:0}.pbtn .pname{min-width:0;max-width:26vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dd{border:1.5px solid var(--line);border-radius:12px;margin-top:10px;background:var(--card)}
+    .dd summary{list-style:none;cursor:pointer;padding:11px 12px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .dd summary::-webkit-details-marker{display:none}.dd summary:after{content:"▸";color:var(--soft)}.dd[open] summary:after{content:"▾"}
+    .dd .in{padding:0 12px 6px}.dd .in label{margin-top:10px}
+    .pick{display:flex;gap:6px;flex-wrap:wrap}
+    .pick button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer}
+    .pick button.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+    .dot{width:10px;height:10px;border-radius:3px;border:2px solid #2e9e57;display:inline-block;margin-right:6px;position:relative;top:1px}.dot.nv{border-color:#c2410c}
+    .acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts2 .btn{margin:0;padding:12px 6px;font-size:14px}
+    body:not(.edit) .acts2{grid-template-columns:1fr}
+    #food-list .p{padding:7px 0;gap:8px}#food-list .av{width:28px;height:28px;font-size:13px}#food-list .g b{font-size:14px}#food-list .g span{font-size:12px}
   </style>
 </head>
 <body class="locked">
@@ -216,8 +229,9 @@
     <div id="gbar" class="gbar"><button class="tbtn" onclick="window.allParties()">‹ All parties</button><b id="gname"></b><button class="tbtn" style="margin-left:auto" onclick="window.shareSummary()">📲 Share</button></div>
 
     <div class="tabs" role="tablist">
-      <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">Members &amp; Payments</button>
-      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">Split &amp; Expenses</button>
+      <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">👥 Members</button>
+      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">💸 Split</button>
+      <button id="tab-btn-food" onclick="window.switchTab('food')">🍽️ Food</button>
     </div>
 
     <section id="view-parties" class="pane on">
@@ -258,6 +272,17 @@
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
       <details class="acc"><summary>⚖️ Split evenly · who owes whom</summary><div id="exp-bal"></div></details>
+    </section>
+
+    <!-- FOOD -->
+    <section id="view-food" class="pane">
+      <div class="stats">
+        <div class="card stat"><div class="n" id="food-n">0</div><div class="l">dishes</div></div>
+        <div class="card stat"><div class="n" id="food-fam">0</div><div class="l">families bringing</div></div>
+        <div class="card stat"><div class="n" id="food-yet">0</div><div class="l">yet to choose</div></div>
+      </div>
+      <div class="card"><h3>Who brings what</h3><div id="food-list"></div><p class="muted" id="food-yet-names" style="margin:8px 0 0"></p></div>
+      <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div>
     </section>
 
     <!-- MEMBERS -->
@@ -310,6 +335,29 @@
   </div>
 
   <!-- Expense form -->
+  <div id="dishModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="dishTitle">Add a dish</h3>
+      <input type="hidden" id="dishId">
+      <label for="dishFam">Which family?</label>
+      <select id="dishFam"></select>
+      <label for="dishName">Dish name</label>
+      <input type="text" id="dishName" placeholder="e.g. Paneer Tikka">
+      <label>What kind of dish?</label>
+      <div class="pick" id="dishKind"><button type="button" class="on" data-v="Starter">🥗 Starter</button><button type="button" data-v="Main">🍛 Main</button><button type="button" data-v="Sweet">🍰 Sweet</button><button type="button" data-v="Drink">🥤 Drink</button><button type="button" data-v="Other">🍽️ Other</button></div>
+      <label>Veg or non-veg?</label>
+      <div class="pick" id="dishVeg"><button type="button" class="on" data-v="1">🟢 Veg</button><button type="button" data-v="0">🔴 Non-veg</button></div>
+      <details class="dd"><summary>More details (optional)</summary><div class="in">
+        <label for="dishServes">How many people will it serve?</label>
+        <input type="number" id="dishServes" inputmode="numeric" min="0" placeholder="10">
+        <label for="dishNote">Note</label>
+        <input type="text" id="dishNote" placeholder="e.g. no onion, nut-free">
+      </div></details>
+      <button class="tbtn" id="dishDelete" style="display:none;width:100%;margin-top:14px;color:var(--danger)">🗑️ Remove this dish</button>
+      <div class="row"><button class="cancel" onclick="window.closeDishModal()">Cancel</button><button class="save" id="btnSaveDish">Save</button></div>
+    </div>
+  </div>
+
   <div id="expModal" class="modal" role="dialog" aria-modal="true">
     <div class="sheet">
       <h3 id="expTitle">Add expense</h3>
@@ -629,6 +677,8 @@
       const when = (h) => h.date ? fmtDate(h.date) : (h.at ? new Date(h.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
       const histHtml = hist.length ? hist.map(h => `<div class="hrow"><div><b>${inr(parseFloat(h.amount) || 0)}</b><span class="s">${esc(when(h))}${h.at ? ' · saved ' + esc(new Date(h.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</span></div><span class="chip ${h.status === 'Paid' ? 'ok' : 'wait'}">${h.status === 'Paid' ? 'Paid' : 'Waiting'}</span></div>`).join('') : '<div class="empty">No payments saved yet.</div>';
       const expHtml = mine.length ? mine.map(k => `<div class="hrow"><div><b>${esc(expenses[k].item)}</b><span class="s">${esc(fmtDate(expenses[k].date))}</span></div><b>${inr(parseFloat(expenses[k].amount) || 0)}</b></div>`).join('') : '<div class="empty">No expenses paid yet.</div>';
+      const mineD = Object.keys(dishes).filter(k => dishes[k].family === id);
+      const dishHtml = mineD.length ? mineD.map(k => `<div class="hrow"><div><b><i class="dot${dishes[k].veg ? '' : ' nv'}"></i>${esc(dishes[k].name)}</b><span class="s">${KIND[dishes[k].kind] || '🍽️'} ${esc(dishes[k].kind || 'Dish')}${dishes[k].serves ? ' · serves ' + dishes[k].serves : ''}</span></div></div>`).join('') : '<div class="empty">No dish chosen yet.</div>';
       const balChip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
       document.getElementById('detBody').innerHTML = `
         <div class="dh"><div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(m.name)}</h3><span class="muted">${m.phone ? '📞 ' + esc(m.phone) : 'No phone added'}</span></div></div>
@@ -639,10 +689,10 @@
         </div>
         <div class="dsec">This payment</div>
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
-        <div class="dsec">Payment history${paidTotal ? ' · total paid ' + inr(paidTotal) : ''}</div>
-        <div class="dbox">${histHtml}</div>
-        <div class="dsec">Expenses paid by ${esc((m.name || '').split(' ')[0])}</div>
-        <div class="dbox">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div>
+        <div class="dsec">Bringing</div>
+        <div class="dbox">${dishHtml}</div>
+        <details class="dd"><summary><span>Payment history · ${hist.length}${paidTotal ? ' · ' + inr(paidTotal) + ' paid' : ''}</span></summary><div class="in">${histHtml}</div></details>
+        <details class="dd"><summary><span>Expenses paid · ${inr(spent)}</span></summary><div class="in">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div></details>
         <div class="row"><button class="cancel" onclick="window.closeDetail()">Close</button><button class="save edt" data-k="${esc(id)}" onclick="window.detailPay(this.dataset.k)">Update payment</button></div>
         <button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" data-k="${esc(id)}" onclick="window.waMember(this.dataset.k)">💬 Send on WhatsApp</button>
         <button class="tbtn edt" style="width:100%;margin-top:10px" data-k="${esc(id)}" onclick="window.detailEdit(this.dataset.k)">Edit member details</button>`;
@@ -989,9 +1039,71 @@
       const d = waData(), r = d.rows[id] || {}, ok = r.status === 'Paid', net = d.spent(id) - d.share;
       let t = `Hi ${(m.name || '').split(' ')[0]}! 👋\n` + d.head + `\n💰 Your amount: ${inr(parseFloat(r.amount) || 0)} – ${ok ? '✅ Paid' + (r.date ? ' on ' + fmtDate(r.date) : '') : '⏳ Waiting'}`;
       if (famText(m)) t += `\n👨‍👩‍👧 Family: ${famText(m)}`;
+      const md = Object.keys(dishes).filter(k => dishes[k].family === id).map(k => dishes[k].name);
+      if (md.length) t += `\n🍽️ You are bringing: ${md.join(', ')}`;
       if (d.eids.length) t += `\n🧾 Expenses: you paid ${inr(d.spent(id))}, your share ${inr(d.share)} → ` + (net > 0.005 ? `you get back ${inr(net)}` : (net < -0.005 ? `you owe ${inr(-net)}` : 'settled'));
       waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
     };
+
+    // ---- Food: who brings what ----
+    let dishes = {};
+    const KIND = { Starter: '🥗', Main: '🍛', Sweet: '🍰', Drink: '🥤', Other: '🍽️' };
+    onValue(gref('dishes'), (sn) => { dishes = sn.val() || {}; renderFood(); });
+    onValue(gref('group_members'), () => renderFood());
+    function renderFood() {
+      const ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
+      const mem = Object.keys(groupMembers), fams = {};
+      ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
+      const yet = mem.filter(k => !fams[k]);
+      document.getElementById('food-n').innerText = ids.length;
+      document.getElementById('food-fam').innerText = Object.keys(fams).length;
+      document.getElementById('food-yet').innerText = yet.length;
+      document.getElementById('food-yet-names').innerText = yet.length ? 'Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ') : (mem.length ? 'Everyone has chosen a dish 🎉' : '');
+      const L = document.getElementById('food-list'); L.innerHTML = '';
+      if (!ids.length) L.innerHTML = '<div class="empty">No dishes yet. Tap “Add a dish”.</div>';
+      ids.forEach(k => {
+        const d = dishes[k], fm = groupMembers[d.family] ? groupMembers[d.family].name : '—', r = document.createElement('div'); r.className = 'p';
+        r.innerHTML = `<div class="av">${esc(fm.charAt(0).toUpperCase())}</div><div class="g"><b><i class="dot${d.veg ? '' : ' nv'}"></i>${esc(d.name)}</b><span>${esc(fm)} · ${KIND[d.kind] || '🍽️'} ${esc(d.kind || '')}${d.serves ? ' · serves ' + d.serves : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></div><div class="acts edt"><button class="ic" aria-label="Edit ${esc(d.name)}" data-k="${esc(k)}" onclick="window.openDishModal(this.dataset.k)">✏️</button></div>`;
+        L.appendChild(r);
+      });
+    }
+    function pickOn(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
+    ['dishKind', 'dishVeg'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
+    window.openDishModal = function(id) {
+      const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
+      const d = id ? dishes[id] : null, taken = {}; Object.keys(dishes).forEach(k => taken[dishes[k].family] = 1);
+      document.getElementById('dishFam').innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('');
+      document.getElementById('dishTitle').innerText = d ? 'Edit dish' : 'Add a dish';
+      document.getElementById('dishId').value = id || '';
+      document.getElementById('dishName').value = d ? d.name : '';
+      document.getElementById('dishServes').value = d ? (d.serves || '') : '';
+      document.getElementById('dishNote').value = d ? (d.note || '') : '';
+      document.getElementById('dishFam').value = d && groupMembers[d.family] ? d.family : (mem.find(k => !taken[k]) || mem[0]);
+      pickOn('dishKind', d ? (d.kind || 'Other') : 'Starter');
+      pickOn('dishVeg', d ? (d.veg ? 1 : 0) : 1);
+      document.getElementById('dishDelete').style.display = d ? '' : 'none';
+      document.getElementById('dishModal').style.display = 'flex';
+    };
+    window.closeDishModal = () => { document.getElementById('dishModal').style.display = 'none'; };
+    document.getElementById('dishDelete').addEventListener('click', () => {
+      const id = document.getElementById('dishId').value;
+      if (id && confirm('Remove this dish?')) remove(gref(`dishes/${id}`)).then(window.closeDishModal).catch(fail);
+    });
+    document.getElementById('btnSaveDish').addEventListener('click', () => {
+      const id = document.getElementById('dishId').value, on = (g) => { const b = document.querySelector('#' + g + ' button.on'); return b ? b.dataset.v : ''; };
+      const p = { family: document.getElementById('dishFam').value, name: document.getElementById('dishName').value.trim(), kind: on('dishKind') || 'Other', veg: on('dishVeg') !== '0', serves: Math.max(0, parseInt(document.getElementById('dishServes').value, 10) || 0), note: document.getElementById('dishNote').value.trim(), updatedAt: new Date().toISOString() };
+      if (!p.name) return alert('Please add the dish name.');
+      (id ? update(gref(`dishes/${id}`), p) : push(gref('dishes'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeDishModal).catch(fail);
+    });
+    document.getElementById('btnShareFood').addEventListener('click', () => {
+      const d = waData(), ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
+      const fams = {}; let t = d.head + '\n🍽️ *Food list*\n';
+      ids.forEach(k => { const x = dishes[k], m = groupMembers[x.family]; if (m) fams[x.family] = 1; t += `${x.veg ? '🟢' : '🔴'} ${x.name} – ${m ? m.name : '—'}${x.serves ? ' (serves ' + x.serves + ')' : ''}\n`; });
+      if (!ids.length) t += 'No dishes chosen yet.\n';
+      const yet = Object.keys(groupMembers).filter(k => !fams[k]);
+      if (yet.length && ids.length) t += '\n⏳ Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ');
+      waOpen('', t.trim() + '\n\n– Meet Treat');
+    });
 
     window.toggleProfile = (e) => { e.stopPropagation(); document.getElementById('profMenu').classList.toggle('open'); };
     document.addEventListener('click', () => document.getElementById('profMenu').classList.remove('open'));
@@ -1009,14 +1121,14 @@
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(t) {
-      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], codes: ['view-codes'] };
+      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], food: ['view-food'], codes: ['view-codes'] };
       t = ({ home: 'members', payments: 'members', schedule: 'members' })[t] || t;
       if (document.body.classList.contains('plist')) g.members = ['view-parties'];
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
       (g[t] || g.members).forEach(function(id) { document.getElementById(id).classList.add('on'); });
       var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
-      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes' || t === 'expenses');
+      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes' || t === 'expenses' || t === 'food');
       window.scrollTo(0, 0);
     };  </script>
 </body>
