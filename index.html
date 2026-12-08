@@ -364,6 +364,7 @@
       <input type="date" id="memberDate">
       <div class="row">
         <button class="cancel" onclick="window.closeModal()">Cancel</button>
+        <button class="cancel" id="btnDelRec" style="display:none;color:#d64550" onclick="window.delRecFromModal()">🗑️ Delete</button>
         <button class="save" id="btnSave">Save</button>
       </div>
     </div>
@@ -694,14 +695,15 @@
         const n0 = (v) => v || '–';
         keep.forEach(k => {
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
-          sA += amt;
+          sA += (r.status === 'Paid' ? amt : 0);
           if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="8" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td class="fd">${sV} / ${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="6" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV} / ${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
+          const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
         };
       }
@@ -1210,10 +1212,9 @@
         <h3 style="font-size:20px">💳 Pay</h3>
         <label for="payMember">Member</label><select id="payMember">${ids.map(opt).join('')}</select>
         <label for="payAmt">Amount (₹)</label><input type="number" id="payAmt" inputmode="decimal" placeholder="Amount you are paying">
-        <p class="muted" id="payTo" style="margin:8px 0">To ${esc(payee)}</p>
         ${upi ? `<a class="btn" id="payUpiLink" href="#" style="display:block;text-align:center;text-decoration:none">📲 Open UPI app</a>
           <button class="tbtn" style="width:100%;margin-top:10px" data-u="${esc(upi)}" onclick="window.copyUpi(this.dataset.u)">Copy UPI ID · ${esc(upi)}</button>`
-          : `<p class="muted">No UPI ID is set yet.${can ? ' Set one from the profile menu → 💳 Set UPI ID for payments.' : ' Please ask the organiser.'}</p>`}
+          : ''}
         ${ph ? `<button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" onclick="window.waPaid(document.getElementById('payMember').value, parseFloat(document.getElementById('payAmt').value))">💬 Tell organiser I’ve paid</button>` : ''}
         ${can ? `<button class="btn" onclick="window.markPaid(document.getElementById('payMember').value, parseFloat(document.getElementById('payAmt').value))">✅ Mark as paid</button>` : ''}
         <div class="row"><button class="cancel" onclick="window.closePay()">Close</button></div>`;
@@ -1224,6 +1225,11 @@
       amt.value = due() || ''; link();
       document.getElementById('payModal').style.display = 'flex';
     };
+
+    { const _er = window.editRecord, _om = window.openModal;
+      window.editRecord = function() { _er.apply(this, arguments); document.getElementById('btnDelRec').style.display = ''; };
+      window.openModal = function() { _om.apply(this, arguments); document.getElementById('btnDelRec').style.display = 'none'; }; }
+    window.delRecFromModal = () => { const id = document.getElementById('memberId').value; if (id && confirm('Delete this payment?')) remove(gref(`months/${currentMonthKey}/members/${id}`)).then(() => window.closeModal()).catch(fail); };
 
     // ---- Summary ----
     function summaryData() {
