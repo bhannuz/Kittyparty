@@ -184,10 +184,14 @@
     #mmRsvp button{padding:8px 9px;font-size:12.5px}
     .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
     #payments-tbody{display:block}
-    .mflt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
-    .mflt input{display:none;flex:1 1 100%;order:-1}.mflt.sx input{display:block}
-    .mflt select{flex:1 1 0}
-    .mflt input,.mflt select{padding:8px 8px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;min-width:0;text-overflow:ellipsis}
+    .mtot{margin-top:10px;border:1.5px solid var(--pri);border-radius:12px;background:var(--pri-soft);padding:8px 10px}
+    .mtot .mh{font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--soft);margin-bottom:6px}
+    .mtot .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
+    .mtot small{display:block;font-size:11px;color:var(--soft);font-weight:700}.mtot b{font-size:15px}
+    .mflt{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;align-items:center}
+    .mflt input{display:none;grid-column:1/-1;order:-1}.mflt.sx input{display:block}
+    .mflt select{width:100%;min-width:0}.mflt .ibs{display:flex;gap:6px;justify-content:flex-end}
+    .mflt input,.mflt select{padding:8px 8px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;text-overflow:ellipsis}
     .mflt .ib{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:16px;border-radius:10px}
     .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
     .mt{width:100%;border-collapse:collapse;font-size:13px}
@@ -286,12 +290,11 @@
       <div class="card">
         <div class="sbar"><span class="muted">Tap a row for details</span><span style="display:flex;gap:6px;flex:none"><button class="sbtn" onclick="window.openPayList()">💳 Pay</button><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></span></div>
         <div class="mflt">
-          <button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button>
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
           <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="veg">🟢 Veg only</option></select>
-          <button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button>
+          <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
         </div>
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
@@ -317,7 +320,7 @@
       </div>
       <p class="muted" id="food-yet-names" style="margin:0 2px 10px"></p>
       <details class="acc"><summary>🍽️ Who brings what</summary><div id="food-list"></div></details>
-      <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div>
+      <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button></div>
     </section>
 
     <!-- MEMBERS -->
@@ -691,17 +694,17 @@
         box.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
         if (!window.__membersOpened && can) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
       } else {
-        let sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sN = 0, body = '';
+        let sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sN = 0, body = '';
         const n0 = (v) => v || '–';
         keep.forEach(k => {
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += (r.status === 'Paid' ? amt : 0);
-          if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
+          if (rs === 'yes') { sJ++; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
           body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
         if (!keep.length) body = '<tr><td colspan="6" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV} / ${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        const tot = keep.length ? `<div class="mtot"><div class="mh">TOTALS</div><div class="mg"><div><small>Members</small><b>${keep.length}</b></div><div><small>Joining</small><b>${sJ} / ${keep.length}</b></div><div><small>Paid</small><b>₹${sA.toLocaleString('en-IN')}</b></div><div><small>Split</small><b>${inr(share * keep.length)}</b></div><div><small>👩/👨/🧒</small><b>${sL}/${sG}/${sK}</b></div><div><small>🟢/🔴</small><b>${sV}/${sN}</b></div></div></div>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody></table></div>${tot}<div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
@@ -1176,11 +1179,10 @@
       const ph = waNum(p.phone || p.hostPhone);
       document.getElementById('payBody').innerHTML = `
         <h3 style="font-size:20px">Pay ${inr(amt)}</h3>
-        <p class="muted" style="margin:0 0 10px">${esc(m.name)} → ${esc(payee)}</p>
         ${upi ? `<div class="dbox"><div class="hrow"><span>UPI ID</span><b style="overflow-wrap:anywhere">${esc(upi)}</b></div></div>
           <a class="btn" href="${esc(link)}" style="display:block;text-align:center;text-decoration:none">📲 Open UPI app</a>
           <button class="tbtn" style="width:100%;margin-top:10px" data-u="${esc(upi)}" onclick="window.copyUpi(this.dataset.u)">Copy UPI ID</button>`
-          : `<p class="muted">No UPI ID is set yet.${can ? ' Set one from the profile menu → 💳 Set UPI ID for payments.' : ' Please ask the organiser.'}</p>`}
+          : ''}
         ${ph ? `<button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" data-k="${esc(id)}" onclick="window.waPaid(this.dataset.k)">💬 Tell organiser I’ve paid</button>` : ''}
         ${can ? `<button class="btn" data-k="${esc(id)}" onclick="window.markPaid(this.dataset.k)">✅ Mark as paid</button>` : ''}
         <div class="row"><button class="cancel" onclick="window.closePay()">Close</button></div>`;
@@ -1245,6 +1247,14 @@
     (() => { const f = document.querySelector('.mflt'), i = document.getElementById('mSearch');
       document.getElementById('mSearchBtn').addEventListener('click', () => { f.classList.toggle('sx'); if (f.classList.contains('sx')) i.focus(); });
       document.getElementById('mClear').addEventListener('click', () => f.classList.remove('sx')); })();
+    document.getElementById('mShare').addEventListener('click', () => {
+      const rows = [...document.querySelectorAll('#payments-tbody tr[data-k]')]; if (!rows.length) return alert('No members to share.');
+      const c = (tr) => [...tr.cells].map(x => x.innerText.replace('✏️', '').replace(/\s+/g, ' ').trim());
+      let t = `*${(parties[PID] || {}).name || 'Meet Treat'}* – members summary\n(Name · Paid · Split · Joining · 👩/👨/🧒 · 🟢/🔴)\n\n`;
+      rows.forEach(tr => { const d = c(tr); t += d.join(' · ') + '\n'; });
+      const f = document.querySelector('#payments-tbody .mtot'); if (f) t += '\n*Totals* – ' + [...f.querySelectorAll('.mg > div')].map(d => d.innerText.replace(/\s*\n\s*/, ': ')).join(' · ');
+      if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+    });
     // ---- Food mode: catering vs potluck ----
     const foodMode = () => (parties[PID] || {}).food === 'catering' ? 'catering' : 'potluck';
     function applyFoodMode() {
@@ -1276,7 +1286,8 @@
       document.getElementById('food-n').innerText = ids.length;
       document.getElementById('food-fam').innerText = Object.keys(fams).length;
       document.getElementById('food-yet').innerText = yet.length;
-      document.getElementById('food-yet-names').innerText = yet.length ? 'Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ') : (mem.length ? 'Everyone has chosen a dish 🎉' : '');
+      document.getElementById('food-yet-names').innerText = !ids.length ? '' : (yet.length ? 'Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ') : (mem.length ? 'Everyone has chosen a dish 🎉' : ''));
+      document.getElementById('food-yet').parentNode.style.display = ids.length ? '' : 'none';
       const L = document.getElementById('food-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No dishes yet. Tap “Add a dish”.</div>';
       ids.forEach(k => {
@@ -1313,7 +1324,7 @@
       if (!p.name) return alert('Please add the dish name.');
       (id ? update(gref(`dishes/${id}`), p) : push(gref('dishes'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeDishModal).catch(fail);
     });
-    document.getElementById('btnShareFood').addEventListener('click', () => {
+    document.getElementById('btnShareFood')?.addEventListener('click', () => {
       const d = waData(), ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
       const fams = {}; let t = d.head + '\n🍽️ *Food list*\n';
       ids.forEach(k => { const x = dishes[k], m = groupMembers[x.family]; if (m) fams[x.family] = 1; t += `${x.veg ? '🟢' : '🔴'} ${x.name} – ${m ? m.name : '—'}${x.serves ? ' (serves ' + x.serves + ')' : ''}\n`; });
