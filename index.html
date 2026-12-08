@@ -189,6 +189,24 @@
     .sx{margin-top:10px;font-size:13px;color:var(--soft);font-weight:600}.sx div{padding:3px 0}
     #mmRsvp button{padding:8px 9px;font-size:12.5px}
     .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
+    #payments-tbody{display:block}
+    .mflt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+    .mflt input{grid-column:1/-1}
+    .mflt input,.mflt select{padding:9px 10px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;min-width:0;width:100%;text-overflow:ellipsis}
+    .mflt .tbtn{padding:9px 10px;font-size:13px}
+    .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .mt{width:100%;border-collapse:collapse;font-size:13px}
+    .mt th{font-size:11.5px;color:var(--soft);font-weight:800;text-align:center;padding:6px 3px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+    .mt td{padding:7px 2px;text-align:center;border-top:1px solid var(--line);font-weight:700;white-space:nowrap}
+    .mt th:first-child,.mt td.nm{text-align:left}
+    .mt td.nm{max-width:84px;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+    .mt tr.tap{cursor:pointer}.mt tr.tap:hover{background:var(--pri-soft)}
+    .mt .chip{padding:1px 7px;font-size:11px}
+    .mt i{font-style:normal;color:#c2410c;font-size:11px;margin-left:2px;font-weight:800}
+    .mt tfoot td{border-top:2px solid var(--line);font-weight:800}
+    .pay{border:0;border-radius:99px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:12px;padding:5px 11px;cursor:pointer}
+    .ok-t{color:var(--pri);font-weight:800}
+    .mt-note{font-size:11.5px;color:var(--soft);font-weight:600;margin-top:8px}
   </style>
 </head>
 <body class="locked">
@@ -232,6 +250,7 @@
             <div class="pcode" id="pcode"></div>
             <button onclick="window.shareSummary()">📲 Share on WhatsApp</button>
             <button onclick="window.openPartyModal()">✏️ Change details</button>
+            <button class="edt" onclick="window.setUpi()">💳 Set UPI ID for payments</button>
             <button onclick="window.shareParty()">🔗 Share with members</button>
             <button onclick="window.renameParty()">🏷️ Rename party</button>
             <button class="adm" onclick="window.switchTab('codes')">⚙ Parties (admin)</button>
@@ -275,6 +294,13 @@
     <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
       <div class="card">
         <div class="sbar"><span class="muted">Tap a member to see details</span><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></div>
+        <div class="mflt">
+          <input type="search" id="mSearch" placeholder="🔍 Search name" aria-label="Search member">
+          <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
+          <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
+          <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Has non-veg</option><option value="veg">🟢 Veg only</option></select>
+          <button type="button" class="tbtn" id="mClear">✕ Clear filters</button>
+        </div>
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
       </div>
@@ -437,6 +463,9 @@
     </div>
   </div>
 
+  <!-- Pay -->
+  <div id="payModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closePay()"><div class="sheet" id="payBody"></div></div>
+
   <!-- Member details -->
   <div id="detailModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closeDetail()">
     <div class="sheet" id="detBody"></div>
@@ -567,6 +596,7 @@
       }
       renderParties();
       renderCodes();
+      if (typeof renderPayments === 'function') renderPayments();
     });
     function renderCodes() {
       const el = document.getElementById('pcode'), p = parties[PID]; if (!el || !p) return;
@@ -632,30 +662,48 @@
     })();
 
     let groupMembers = {}, monthPayments = {};
+    const mf = { q: '', pay: 'all', join: 'all', food: 'all' };
     function renderPayments() {
-      const tbody = document.getElementById('payments-tbody');
-      tbody.innerHTML = "";
+      const box = document.getElementById('payments-tbody');
       const rows = {};
       Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: "Pending", date: "" });
       Object.keys(monthPayments).forEach(k => rows[k] = Object.assign({}, rows[k] || {}, monthPayments[k]));
-      let totalSum = 0, count = 0, paidCount = 0; const pending = [];
-      Object.keys(rows).forEach(key => {
-        const item = rows[key]; count++;
-        const isPaid = item.status === "Paid", amt = parseFloat(item.amount) || 0;
-        if (isPaid) { totalSum += amt; paidCount++; } else pending.push(item.name);
-        const row = document.createElement('div'); row.className = "p";
-        row.innerHTML = `
-          <div class="av">${esc((item.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(item.name)}</b><span>${isPaid ? (item.date ? 'Paid · ' + esc(shortDate(item.date)) : 'Paid') : 'Not paid yet'}${famText(groupMembers[key]) ? ' · ' + famText(groupMembers[key]) : ''}</span></div>
-          <div class="rt"><b>₹${amt.toLocaleString('en-IN')}</b><span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span></div>
-          <div class="acts"><button class="ic" aria-label="Edit ${esc(item.name)}" data-k="${esc(key)}" data-n="${esc(item.name)}" data-s="${esc(item.status || 'Pending')}" data-d="${esc(item.date || '')}" data-a="${amt}" onclick="window.editRecord(this.dataset.k, this.dataset.n, this.dataset.s, this.dataset.d, Number(this.dataset.a))">✏️</button></div>`;
-        if (groupMembers[key]) { row.style.cursor = 'pointer'; row.title = 'Tap to see details'; row.addEventListener('click', (e) => { if (!e.target.closest('.acts')) window.showMember(key); }); }
-        tbody.appendChild(row);
+      const ids = Object.keys(rows), can = document.body.classList.contains('edit'), upi = (parties[PID] || {}).upi;
+      const keep = ids.filter(k => {
+        const r = rows[k], m = groupMembers[k] || {}, x = split(m), nv = x.l.nv + x.g.nv + x.k.nv, ppl = x.l.t + x.g.t + x.k.t;
+        if (mf.q && !String(r.name || '').toLowerCase().includes(mf.q)) return false;
+        if (mf.pay === 'paid' && r.status !== 'Paid') return false;
+        if (mf.pay === 'pending' && r.status === 'Paid') return false;
+        if (mf.join !== 'all' && rsvpOf(m) !== mf.join) return false;
+        if (mf.food === 'nv' && !nv) return false;
+        if (mf.food === 'veg' && (nv || !ppl)) return false;
+        return true;
       });
-      if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
-      if (!count && !window.__membersOpened && document.body.classList.contains('edit')) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
+      if (!ids.length) {
+        box.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
+        if (!window.__membersOpened && can) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
+      } else {
+        let sA = 0, sL = 0, sG = 0, sK = 0, paidN = 0, body = '';
+        const cell = (c) => c.t ? `${c.t}${c.nv ? `<i>${c.nv}</i>` : ''}` : '–';
+        keep.forEach(k => {
+          const r = rows[k], m = groupMembers[k], isPaid = r.status === 'Paid', amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m);
+          sA += amt; if (isPaid) paidN++;
+          if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; }
+          const st = isPaid ? '<span class="chip ok">Paid</span>' : ((upi || can) ? `<button class="pay" data-k="${esc(k)}">Pay</button>` : '<span class="chip wait">Due</span>');
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${st}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${cell(x.l)}</td><td>${cell(x.g)}</td><td>${cell(x.k)}</td></tr>`;
+        });
+        if (!keep.length) body = '<tr><td colspan="7" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${paidN}/${keep.length}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Status</th><th>Joins</th><th>👩</th><th>👨</th><th>🧒</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · red number = non-veg · 👩 👨 🧒 totals count joining families · tap a row for details</div>`;
+        box.onclick = (e) => {
+          const pb = e.target.closest('.pay'); if (pb) return window.openPay(pb.dataset.k);
+          const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
+        };
+      }
       renderSummary();
     }
+    [['mSearch', 'q', 'input'], ['mFPay', 'pay', 'change'], ['mFJoin', 'join', 'change'], ['mFFood', 'food', 'change']].forEach(([id, key, ev]) => document.getElementById(id).addEventListener(ev, (e) => { mf[key] = key === 'q' ? e.target.value.trim().toLowerCase() : e.target.value; renderPayments(); }));
+    document.getElementById('mClear').addEventListener('click', () => { Object.assign(mf, { q: '', pay: 'all', join: 'all', food: 'all' }); ['mSearch', 'mFPay', 'mFJoin', 'mFFood'].forEach((id, i) => document.getElementById(id).value = i ? 'all' : ''); renderPayments(); });
 
     onValue(gref('group_members'), (snap) => {
       groupMembers = snap.val() || {};
@@ -1079,6 +1127,50 @@
       if (md.length) t += `\n🍽️ You are bringing: ${md.join(', ')}`;
       if (d.eids.length) t += `\n🧾 Expenses: you paid ${inr(d.spent(id))}, your share ${inr(d.share)} → ` + (net > 0.005 ? `you get back ${inr(net)}` : (net < -0.005 ? `you owe ${inr(-net)}` : 'settled'));
       waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
+    };
+
+    // ---- Pay ----
+    window.setUpi = () => {
+      const p = parties[PID] || {}, v = prompt('UPI ID to receive payments (for example name@bank). Leave empty to turn the Pay button off for members.', p.upi || '');
+      if (v === null) return;
+      const u = v.trim();
+      if (u && !/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(u)) return alert('That does not look like a UPI ID. It should look like name@bank.');
+      update(ref(db, `parties/${PID}`), { upi: u }).catch(fail);
+    };
+    window.closePay = () => { document.getElementById('payModal').style.display = 'none'; };
+    window.openPay = (id) => {
+      const m = groupMembers[id]; if (!m) return;
+      const r = monthPayments[id] || {}, amt = parseFloat(r.amount != null ? r.amount : m.amount) || 0;
+      const p = parties[PID] || {}, upi = p.upi || '', payee = p.organiser || p.name || 'Organiser', can = document.body.classList.contains('edit');
+      const note = (document.getElementById('gname').innerText || p.name || 'Party') + ' - ' + m.name;
+      const link = upi ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${amt}&cu=INR&tn=${encodeURIComponent(note)}` : '';
+      const ph = waNum(p.phone || p.hostPhone);
+      document.getElementById('payBody').innerHTML = `
+        <h3 style="font-size:20px">Pay ${inr(amt)}</h3>
+        <p class="muted" style="margin:0 0 10px">${esc(m.name)} → ${esc(payee)}</p>
+        ${upi ? `<div class="dbox"><div class="hrow"><span>UPI ID</span><b style="overflow-wrap:anywhere">${esc(upi)}</b></div></div>
+          <a class="btn" href="${esc(link)}" style="display:block;text-align:center;text-decoration:none">📲 Open UPI app</a>
+          <button class="tbtn" style="width:100%;margin-top:10px" data-u="${esc(upi)}" onclick="window.copyUpi(this.dataset.u)">Copy UPI ID</button>`
+          : `<p class="muted">No UPI ID is set yet.${can ? ' Set one from the profile menu → 💳 Set UPI ID for payments.' : ' Please ask the organiser.'}</p>`}
+        ${ph ? `<button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" data-k="${esc(id)}" onclick="window.waPaid(this.dataset.k)">💬 Tell organiser I’ve paid</button>` : ''}
+        ${can ? `<button class="btn" data-k="${esc(id)}" onclick="window.markPaid(this.dataset.k)">✅ Mark as paid</button>` : ''}
+        <div class="row"><button class="cancel" onclick="window.closePay()">Close</button></div>`;
+      document.getElementById('payModal').style.display = 'flex';
+    };
+    window.copyUpi = (u) => { if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => alert('UPI ID copied: ' + u)).catch(() => prompt('Copy this UPI ID', u)); else prompt('Copy this UPI ID', u); };
+    window.waPaid = (id) => {
+      const m = groupMembers[id]; if (!m) return;
+      const r = monthPayments[id] || {}, amt = parseFloat(r.amount != null ? r.amount : m.amount) || 0, p = parties[PID] || {};
+      waOpen(waNum(p.phone || p.hostPhone), `Hi ${p.organiser || ''}! I’ve paid ${inr(amt)} for ${document.getElementById('gname').innerText || p.name || 'the party'}. – ${m.name}`.replace('Hi !', 'Hi!'));
+    };
+    window.markPaid = (id) => {
+      const m = groupMembers[id]; if (!m) return;
+      const r = monthPayments[id] || {}, today = new Date().toISOString().slice(0, 10);
+      const payload = { name: m.name, status: 'Paid', date: today, amount: parseFloat(r.amount != null ? r.amount : m.amount) || 0 };
+      set(gref(`months/${currentMonthKey}/members/${id}`), payload).then(() => {
+        push(gref(`group_members/${id}/history`), { amount: payload.amount, status: 'Paid', date: today, at: new Date().toISOString() }).catch(() => {});
+        window.closePay();
+      }).catch(fail);
     };
 
     // ---- Summary ----
