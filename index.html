@@ -184,10 +184,11 @@
     #mmRsvp button{padding:8px 9px;font-size:12.5px}
     .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
     #payments-tbody{display:block}
-    .mflt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
-    .mflt input{grid-column:1/-1}
-    .mflt input,.mflt select{padding:9px 10px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;min-width:0;width:100%;text-overflow:ellipsis}
-    .mflt .tbtn{padding:9px 10px;font-size:13px}
+    .mflt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+    .mflt input{display:none;flex:1 1 100%;order:-1}.mflt.sx input{display:block}
+    .mflt select{flex:1 1 0}
+    .mflt input,.mflt select{padding:8px 8px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;min-width:0;text-overflow:ellipsis}
+    .mflt .ib{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:16px;border-radius:10px}
     .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
     .mt{width:100%;border-collapse:collapse;font-size:13px}
     .mt th{font-size:11.5px;color:var(--soft);font-weight:800;text-align:center;padding:6px 3px;border-bottom:1.5px solid var(--line);white-space:nowrap}
@@ -285,11 +286,12 @@
       <div class="card">
         <div class="sbar"><span class="muted">Tap a row for details</span><span style="display:flex;gap:6px;flex:none"><button class="sbtn" onclick="window.openPayList()">💳 Pay</button><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></span></div>
         <div class="mflt">
-          <input type="search" id="mSearch" placeholder="🔍 Search name" aria-label="Search member">
+          <button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button>
+          <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
-          <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Has non-veg</option><option value="veg">🟢 Veg only</option></select>
-          <button type="button" class="tbtn" id="mClear">✕ Clear filters</button>
+          <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="veg">🟢 Veg only</option></select>
+          <button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button>
         </div>
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
@@ -694,11 +696,11 @@
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += amt;
           if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td>${n0(v)}</td><td>${n0(nv)}</td></tr>`;
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="9" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td>${sV}</td><td>${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢 Veg</th><th>🔴 Non-veg</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="8" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td class="fd">${sV} / ${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
         };
@@ -1183,19 +1185,44 @@
       document.getElementById('payModal').style.display = 'flex';
     };
     window.copyUpi = (u) => { if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => alert('UPI ID copied: ' + u)).catch(() => prompt('Copy this UPI ID', u)); else prompt('Copy this UPI ID', u); };
-    window.waPaid = (id) => {
+    window.waPaid = (id, amtIn) => {
       const m = groupMembers[id]; if (!m) return;
-      const r = monthPayments[id] || {}, amt = parseFloat(r.amount != null ? r.amount : m.amount) || 0, p = parties[PID] || {};
+      const r = monthPayments[id] || {}, amt = amtIn > 0 ? amtIn : (parseFloat(r.amount != null ? r.amount : m.amount) || 0), p = parties[PID] || {};
       waOpen(waNum(p.phone || p.hostPhone), `Hi ${p.organiser || ''}! I’ve paid ${inr(amt)} for ${document.getElementById('gname').innerText || p.name || 'the party'}. – ${m.name}`.replace('Hi !', 'Hi!'));
     };
-    window.markPaid = (id) => {
+    window.markPaid = (id, amtIn) => {
       const m = groupMembers[id]; if (!m) return;
       const r = monthPayments[id] || {}, today = new Date().toISOString().slice(0, 10);
-      const payload = { name: m.name, status: 'Paid', date: today, amount: parseFloat(r.amount != null ? r.amount : m.amount) || 0 };
+      const payload = { name: m.name, status: 'Paid', date: today, amount: amtIn > 0 ? amtIn : (parseFloat(r.amount != null ? r.amount : m.amount) || 0) };
       set(gref(`months/${currentMonthKey}/members/${id}`), payload).then(() => {
         push(gref(`group_members/${id}/history`), { amount: payload.amount, status: 'Paid', date: today, at: new Date().toISOString() }).catch(() => {});
         window.closePay();
       }).catch(fail);
+    };
+
+    // ---- Pay form: pick member + amount ----
+    window.openPayList = (sel) => {
+      const ids = Object.keys(groupMembers); if (!ids.length) return alert('Add members first.');
+      const cur = (typeof sel === 'string' && groupMembers[sel]) ? sel : ids[0], can = document.body.classList.contains('edit');
+      const p = parties[PID] || {}, upi = p.upi || '', payee = p.organiser || p.name || 'Organiser', ph = waNum(p.phone || p.hostPhone);
+      const opt = (k) => { const r = monthPayments[k] || {}; return `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(groupMembers[k].name)}${r.status === 'Paid' ? ' ✓' : ''}</option>`; };
+      document.getElementById('payBody').innerHTML = `
+        <h3 style="font-size:20px">💳 Pay</h3>
+        <label for="payMember">Member</label><select id="payMember">${ids.map(opt).join('')}</select>
+        <label for="payAmt">Amount (₹)</label><input type="number" id="payAmt" inputmode="decimal" placeholder="Amount you are paying">
+        <p class="muted" id="payTo" style="margin:8px 0">To ${esc(payee)}</p>
+        ${upi ? `<a class="btn" id="payUpiLink" href="#" style="display:block;text-align:center;text-decoration:none">📲 Open UPI app</a>
+          <button class="tbtn" style="width:100%;margin-top:10px" data-u="${esc(upi)}" onclick="window.copyUpi(this.dataset.u)">Copy UPI ID · ${esc(upi)}</button>`
+          : `<p class="muted">No UPI ID is set yet.${can ? ' Set one from the profile menu → 💳 Set UPI ID for payments.' : ' Please ask the organiser.'}</p>`}
+        ${ph ? `<button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" onclick="window.waPaid(document.getElementById('payMember').value, parseFloat(document.getElementById('payAmt').value))">💬 Tell organiser I’ve paid</button>` : ''}
+        ${can ? `<button class="btn" onclick="window.markPaid(document.getElementById('payMember').value, parseFloat(document.getElementById('payAmt').value))">✅ Mark as paid</button>` : ''}
+        <div class="row"><button class="cancel" onclick="window.closePay()">Close</button></div>`;
+      const mem = document.getElementById('payMember'), amt = document.getElementById('payAmt');
+      const due = () => { const r = monthPayments[mem.value] || {}, m = groupMembers[mem.value] || {}; return parseFloat(r.amount != null ? r.amount : m.amount) || 0; };
+      const link = () => { const a = document.getElementById('payUpiLink'); if (!a) return; const m = groupMembers[mem.value] || {}, note = (document.getElementById('gname').innerText || p.name || 'Party') + ' - ' + (m.name || ''); a.href = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${parseFloat(amt.value) || 0}&cu=INR&tn=${encodeURIComponent(note)}`; };
+      mem.addEventListener('change', () => { amt.value = due() || ''; link(); }); amt.addEventListener('input', link);
+      amt.value = due() || ''; link();
+      document.getElementById('payModal').style.display = 'flex';
     };
 
     // ---- Summary ----
@@ -1209,6 +1236,9 @@
       S.people = S.l.t + S.g.t + S.k.t; S.nv = S.l.nv + S.g.nv + S.k.nv; S.veg = S.people - S.nv;
       return S;
     }
+    (() => { const f = document.querySelector('.mflt'), i = document.getElementById('mSearch');
+      document.getElementById('mSearchBtn').addEventListener('click', () => { f.classList.toggle('sx'); if (f.classList.contains('sx')) i.focus(); });
+      document.getElementById('mClear').addEventListener('click', () => f.classList.remove('sx')); })();
     // ---- Food mode: catering vs potluck ----
     const foodMode = () => (parties[PID] || {}).food === 'catering' ? 'catering' : 'potluck';
     function applyFoodMode() {
