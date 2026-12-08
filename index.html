@@ -219,6 +219,7 @@
         <p class="muted">Register your party / event</p>
         <input type="text" id="rName" placeholder="Party / event name">
         <select id="rType"><option>Kitty party</option><option>Family get-together</option><option>Event</option><option>Other</option></select>
+        <select id="rFood" aria-label="Food arrangement"><option value="potluck">🍲 Potluck – members bring dishes</option><option value="catering">🍽️ Catering – no dishes needed</option></select>
         <input type="text" id="rOrg" placeholder="Your name">
         <input type="tel" id="rPhone" placeholder="Your phone (optional)">
         <p class="muted" style="margin:10px 0 0;font-weight:700">Host details</p>
@@ -306,6 +307,7 @@
 
     <!-- FOOD -->
     <section id="view-food" class="pane">
+      <div id="cateringBox" class="card" style="display:none"></div>
       <div class="stats">
         <div class="card stat"><div class="n" id="food-n">0</div><div class="l">dishes</div></div>
         <div class="card stat"><div class="n" id="food-fam">0</div><div class="l">families bringing</div></div>
@@ -481,6 +483,8 @@
       <input type="datetime-local" id="inputPartyDate">
       <label for="inputPartyLoc">Where?</label>
       <input type="text" id="inputPartyLoc" placeholder="e.g. The Glasshouse, Jubilee Hills">
+      <label for="inputPartyFood">Food</label>
+      <select id="inputPartyFood"><option value="potluck">🍲 Potluck – members bring dishes</option><option value="catering">🍽️ Catering – no dishes needed</option></select>
       <div class="row">
         <button class="cancel" onclick="window.closePartyModal()">Cancel</button>
         <button class="save" id="btnSaveParty">Save</button>
@@ -580,7 +584,7 @@
         const used = (c) => Object.values(all).some(p => [p.code, p.manageCode].some(x => String(x).toLowerCase() === c.toLowerCase()));
         if (used(code)) return err.innerText = 'This code is already taken. Choose another.';
         let vc = rnd(); while (used(vc) || vc === code) vc = rnd();
-        const r = await push(ref(db, 'parties'), { name, type: v('rType'), organiser: org, phone: v('rPhone'), host, hostPhone: v('rHostPhone'), venue: v('rVenue'), eventDate: v('rDate'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
+        const r = await push(ref(db, 'parties'), { name, type: v('rType'), food: v('rFood'), organiser: org, phone: v('rPhone'), host, hostPhone: v('rHostPhone'), venue: v('rVenue'), eventDate: v('rDate'), code: vc, manageCode: code, created: new Date().toISOString(), lastLogin: new Date().toISOString() });
         await set(ref(db, `pdata/${r.key}/months/event/party_info`), { host, date: v('rDate'), location: v('rVenue') });
         saveSession({ role: 'manager', pid: r.key, code }); location.href = location.pathname;
       } catch (e) { err.innerText = 'Cannot register: ' + e.message; }
@@ -665,6 +669,7 @@
     const mf = { q: '', pay: 'all', join: 'all', food: 'all' };
     function renderPayments() {
       const box = document.getElementById('payments-tbody');
+      const etot = Object.values(expenses || {}).reduce((t, e) => t + (parseFloat(e.amount) || 0), 0), nMem = Object.keys(groupMembers).length, share = nMem ? etot / nMem : 0;
       const rows = {};
       Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: "Pending", date: "" });
       Object.keys(monthPayments).forEach(k => rows[k] = Object.assign({}, rows[k] || {}, monthPayments[k]));
@@ -689,11 +694,11 @@
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += amt;
           if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td>${n0(v)}</td><td>${n0(nv)}</td></tr>`;
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td>${n0(v)}</td><td>${n0(nv)}</td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="8" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td>${sV}</td><td>${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢 Veg</th><th>🔴 Non-veg</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="9" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td>${sV}</td><td>${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢 Veg</th><th>🔴 Non-veg</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
         };
@@ -733,6 +738,7 @@
     };
     window.detailEdit = (id) => { window.closeDetail(); window.editMember(id); };
     window.showMember = function(id) {
+      window.__lastDetail = id;
       const m = groupMembers[id]; if (!m) return;
       const rec = monthPayments[id], n = Object.keys(groupMembers).length;
       const people = (m.ladies || 0) + (m.gents || 0) + (m.kids || 0);
@@ -763,8 +769,7 @@
         </div>
         <div class="dsec">This payment</div>
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
-        <div class="dsec">Bringing</div>
-        <div class="dbox">${dishHtml}</div>
+        ${foodMode() === 'potluck' ? `<div class="dsec">Bringing</div><div class="dbox">${dishHtml}</div>` : ''}
         <details class="dd"><summary><span>Payment history · ${hist.length}${paidTotal ? ' · ' + inr(paidTotal) + ' paid' : ''}</span></summary><div class="in">${histHtml}</div></details>
         <details class="dd"><summary><span>Expenses paid · ${inr(spent)}</span></summary><div class="in">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div></details>
         <div class="row"><button class="cancel" onclick="window.closeDetail()">Close</button><button class="save edt" data-k="${esc(id)}" onclick="window.detailPay(this.dataset.k)">Update payment</button></div>
@@ -1204,6 +1209,24 @@
       S.people = S.l.t + S.g.t + S.k.t; S.nv = S.l.nv + S.g.nv + S.k.nv; S.veg = S.people - S.nv;
       return S;
     }
+    // ---- Food mode: catering vs potluck ----
+    const foodMode = () => (parties[PID] || {}).food === 'catering' ? 'catering' : 'potluck';
+    function applyFoodMode() {
+      const cat = foodMode() === 'catering', v = document.getElementById('view-food');
+      v.querySelectorAll('.stats, #food-yet-names, details.acc, .acts2').forEach(e => e.style.display = cat ? 'none' : '');
+      const box = document.getElementById('cateringBox'); box.style.display = cat ? '' : 'none';
+      if (cat) {
+        let a = 0, vg = 0, nv = 0;
+        Object.keys(groupMembers).forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); a += x.l.t + x.g.t + x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; });
+        box.innerHTML = `<b style="font-size:16px">🍽️ Catering arranged</b><br><span class="muted">Food is taken care of, so no dishes to bring.</span><div class="hrow" style="margin-top:10px"><span>Guests joining</span><b>${a}</b></div><div class="hrow"><span>🟢 Veg</span><b>${vg}</b></div><div class="hrow"><span>🔴 Non-veg</span><b>${nv}</b></div>`;
+      }
+      if (document.getElementById('detailModal').style.display === 'flex' && window.__lastDetail) window.showMember(window.__lastDetail);
+    }
+    onValue(ref(db, 'parties'), applyFoodMode); onValue(gref('group_members'), applyFoodMode);
+    onValue(gref('expenses'), () => renderPayments());
+    const _opm = window.openPartyModal; window.openPartyModal = function() { _opm.apply(this, arguments); document.getElementById('inputPartyFood').value = foodMode(); };
+    document.getElementById('btnSaveParty').addEventListener('click', () => update(ref(db, `parties/${PID}`), { food: document.getElementById('inputPartyFood').value }).catch(() => {}));
+
     // ---- Food: who brings what ----
     let dishes = {};
     const KIND = { Starter: '🥗', Main: '🍛', Sweet: '🍰', Drink: '🥤', Other: '🍽️' };
