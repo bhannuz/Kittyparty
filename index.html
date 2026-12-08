@@ -181,6 +181,14 @@
     .pcode{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pcode small{display:block;font-size:11px;color:var(--soft);font-weight:700;margin-bottom:4px}
     .pcode .cr{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px;font-weight:600}.pcode .cr span{color:var(--soft);min-width:66px}.pcode .cr b{flex:1;font-size:15px;letter-spacing:.5px;overflow-wrap:anywhere}
     .pmenu .pcode button.cp{display:inline-block;width:auto;padding:4px 10px;font-size:12px;background:var(--pri-soft);color:var(--pri);border-radius:99px}
+    .sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+    .tile{grid-column:span 2;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;min-width:0}
+    .tile.w{grid-column:span 3}
+    .tile b{display:block;font-size:17px;color:var(--pri);overflow-wrap:anywhere;line-height:1.2}.tile span{display:block;font-size:11.5px;color:var(--soft);font-weight:700;margin-top:2px}.tile small{display:block;font-size:11px;color:var(--soft);font-weight:600}
+    .vt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.vt th,.vt td{padding:6px 3px;text-align:center;border-top:1px solid var(--line)}.vt th{font-weight:800;color:var(--soft);font-size:12px}.vt tr>*:first-child{text-align:left;white-space:nowrap}.vt td{font-weight:700}
+    .sx{margin-top:10px;font-size:13px;color:var(--soft);font-weight:600}.sx div{padding:3px 0}
+    #mmRsvp button{padding:8px 9px;font-size:12.5px}
+    .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
   </style>
 </head>
 <body class="locked">
@@ -249,10 +257,12 @@
 
 
     <section id="view-home" class="pane on">
-      <div class="stats">
-        <div class="card stat"><div class="n" id="total-paid">₹0</div><div class="l">collected so far</div></div>
-        <div class="card stat"><div class="n" id="member-count">0 of 0</div><div class="l">members paid</div></div>
-        <div class="card stat"><div class="n" id="people-count">0</div><div class="l">people coming</div><div class="l sm" id="people-detail">👩 0 · 👨 0 · 🧒 0</div></div>
+      <div class="card" id="summary">
+        <h3 style="margin:0 0 10px">📊 Summary</h3>
+        <div class="sgrid" id="sum-tiles"></div>
+        <div class="muted" style="margin-top:12px;font-weight:800">Who eats what <span style="font-weight:600">(families joining)</span></div>
+        <div id="sum-table"></div>
+        <div class="sx" id="sum-extra"></div>
       </div>
       <div class="card" hidden>
         <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
@@ -393,12 +403,16 @@
         <div><label for="mmPhone">📞 Mobile (WhatsApp)</label><input type="tel" id="mmPhone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit number"></div>
         <div><label for="mmAmount">Amount (₹)</label><input type="number" id="mmAmount" placeholder="12000"></div>
       </div>
-      <label>Family members coming (include the member)</label>
-      <div class="three">
-        <div><label for="mmLadies" style="margin-top:0">👩 Ladies</label><input type="number" id="mmLadies" inputmode="numeric" min="0" placeholder="0"></div>
-        <div><label for="mmGents" style="margin-top:0">👨 Gents</label><input type="number" id="mmGents" inputmode="numeric" min="0" placeholder="0"></div>
-        <div><label for="mmKids" style="margin-top:0">🧒 Kids</label><input type="number" id="mmKids" inputmode="numeric" min="0" placeholder="0"></div>
+      <label>Joining the party?</label>
+      <div class="pick" id="mmRsvp"><button type="button" class="on" data-v="yes">✅ Joining</button><button type="button" data-v="no">❌ Not joining</button><button type="button" data-v="maybe">❓ Not sure</button></div>
+      <label style="margin-top:14px">Family coming (include the member)</label>
+      <div class="fam">
+        <span></span><b>Total</b><b>🔴 Non-veg</b>
+        <span>👩 Ladies</span><input type="number" id="mmLadies" inputmode="numeric" min="0" placeholder="0" aria-label="Ladies total"><input type="number" id="mmLadiesNV" inputmode="numeric" min="0" placeholder="0" aria-label="Ladies non-veg">
+        <span>👨 Gents</span><input type="number" id="mmGents" inputmode="numeric" min="0" placeholder="0" aria-label="Gents total"><input type="number" id="mmGentsNV" inputmode="numeric" min="0" placeholder="0" aria-label="Gents non-veg">
+        <span>🧒 Kids</span><input type="number" id="mmKids" inputmode="numeric" min="0" placeholder="0" aria-label="Kids total"><input type="number" id="mmKidsNV" inputmode="numeric" min="0" placeholder="0" aria-label="Kids non-veg">
       </div>
+      <p class="muted" style="margin:8px 0 0">Non-veg = how many of them eat non-veg. The rest are counted as veg.</p>
       <button class="tbtn" id="mmDelete" style="display:none;width:100%;margin-top:14px;color:var(--danger)">🗑️ Remove this member</button>
       <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
@@ -640,14 +654,7 @@
       });
       if (!count) tbody.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
       if (!count && !window.__membersOpened && document.body.classList.contains('edit')) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
-      const tot = Object.keys(groupMembers).reduce((a, k) => { const m = groupMembers[k]; a.l += m.ladies || 0; a.g += m.gents || 0; a.k += m.kids || 0; return a; }, { l: 0, g: 0, k: 0 });
-      document.getElementById('people-count').innerText = tot.l + tot.g + tot.k;
-      document.getElementById('people-detail').innerText = `👩 ${tot.l} · 👨 ${tot.g} · 🧒 ${tot.k}`;
-      document.getElementById('member-count').innerText = `${paidCount} of ${count}`;
-      document.getElementById('total-paid').innerText = `₹${totalSum.toLocaleString('en-IN')}`;
-      document.getElementById('progress-bar').style.width = (count ? Math.round(paidCount / count * 100) : 0) + '%';
-      document.getElementById('progress-title').innerText = !count ? "Let’s get started!" : (pending.length ? "Almost there!" : "Everyone has paid! 🎉");
-      document.getElementById('waiting-text').innerText = !count ? "No members added yet" : (pending.length ? "Waiting on " + pending.join(", ") : "All shares are in");
+      renderSummary();
     }
 
     onValue(gref('group_members'), (snap) => {
@@ -667,7 +674,11 @@
 
     const cleanPhone = (v) => String(v || '').replace(/[\s\-().]/g, '');
     const cnt = (id) => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
-    const famText = (m) => (m && ((m.ladies || 0) + (m.gents || 0) + (m.kids || 0))) ? `👩 ${m.ladies || 0} · 👨 ${m.gents || 0} · 🧒 ${m.kids || 0}` : '';
+    const rsvpOf = (m) => (m && m.rsvp === 'no') ? 'no' : ((m && m.rsvp === 'maybe') ? 'maybe' : 'yes');
+    const split = (m) => { const o = {}; [['l', 'ladies'], ['g', 'gents'], ['k', 'kids']].forEach(([c, f]) => { const t = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, t); o[c] = { t, nv, v: t - nv }; }); return o; };
+    const famRaw = (m) => { const x = split(m); return (x.l.t + x.g.t + x.k.t) ? `👩 ${x.l.t} · 👨 ${x.g.t} · 🧒 ${x.k.t}` : ''; };
+    const foodLine = (m) => { const x = split(m), v = x.l.v + x.g.v + x.k.v, n = x.l.nv + x.g.nv + x.k.nv; return (v + n) ? `🟢 ${v} veg · 🔴 ${n} non-veg` : '—'; };
+    const famText = (m) => { if (!m) return ''; const r = rsvpOf(m); if (r === 'no') return '🚫 Not joining'; const x = split(m), nv = x.l.nv + x.g.nv + x.k.nv, f = famRaw(m); return (r === 'maybe' ? '❓ Not sure' + (f ? ' · ' : '') : '') + f + (nv ? ` · 🔴 ${nv}` : ''); };
     window.closeDetail = () => { document.getElementById('detailModal').style.display = 'none'; };
     window.detailPay = (id) => {
       const m = groupMembers[id] || {}, r = monthPayments[id];
@@ -700,7 +711,9 @@
         <div class="dsec">Details</div>
         <div class="dbox">
           <div class="hrow"><span>Amount to pay</span><b>${inr(parseFloat(m.amount) || 0)}</b></div>
-          <div class="hrow"><span>Family coming</span><b>${people ? people + ' · ' + famText(m) : '—'}</b></div>
+          <div class="hrow"><span>Joining?</span><span class="chip ${rsvpOf(m) === 'yes' ? 'ok' : 'wait'}">${{ yes: 'Joining', no: 'Not joining', maybe: 'Not sure' }[rsvpOf(m)]}</span></div>
+          <div class="hrow"><span>Family</span><b>${people ? people + ' · ' + famRaw(m) : '—'}</b></div>
+          <div class="hrow"><span>Food</span><b>${foodLine(m)}</b></div>
         </div>
         <div class="dsec">This payment</div>
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
@@ -714,7 +727,8 @@
       document.getElementById('detailModal').style.display = 'flex';
     };
     window.openMemberModal = function() {
-      ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids'].forEach(i => document.getElementById(i).value = "");
+      ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids','mmLadiesNV','mmGentsNV','mmKidsNV'].forEach(i => document.getElementById(i).value = "");
+      pickOn('mmRsvp', 'yes');
       document.getElementById('mmTitle').innerText = "Add member";
       document.getElementById('mmDelete').style.display = 'none';
       document.getElementById('memberModal').style.display = 'flex';
@@ -731,6 +745,10 @@
       document.getElementById('mmLadies').value = m.ladies || "";
       document.getElementById('mmGents').value = m.gents || "";
       document.getElementById('mmKids').value = m.kids || "";
+      document.getElementById('mmLadiesNV').value = m.ladiesNV || "";
+      document.getElementById('mmGentsNV').value = m.gentsNV || "";
+      document.getElementById('mmKidsNV').value = m.kidsNV || "";
+      pickOn('mmRsvp', rsvpOf(m));
       document.getElementById('memberModal').style.display = 'flex';
     };
     window.deleteMember = function(id) {
@@ -742,8 +760,9 @@
     });
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
-      const payload = { name: document.getElementById('mmName').value.trim(), phone: cleanPhone(document.getElementById('mmPhone').value), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids') };
+      const payload = { name: document.getElementById('mmName').value.trim(), phone: cleanPhone(document.getElementById('mmPhone').value), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids'), ladiesNV: cnt('mmLadiesNV'), gentsNV: cnt('mmGentsNV'), kidsNV: cnt('mmKidsNV'), rsvp: (document.querySelector('#mmRsvp button.on') || { dataset: { v: 'yes' } }).dataset.v };
       if (!payload.name) return alert("Please add the member’s name.");
+      for (const [t, n, l] of [['ladies', 'ladiesNV', 'Ladies'], ['gents', 'gentsNV', 'Gents'], ['kids', 'kidsNV', 'Kids']]) if (payload[n] > payload[t]) return alert(l + ': non-veg can’t be more than the total.');
       if (payload.phone && !/^\+?\d{10,15}$/.test(payload.phone)) return alert("Enter a valid mobile number (10 digits), or leave it empty.");
       (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
     });
@@ -917,6 +936,7 @@
     onValue(gref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
     onValue(gref('group_members'), () => renderExp());
     function renderExp() {
+      renderSummary();
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
       document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${n} member${n === 1 ? '' : 's'} · each share <b>${inr(share)}</b></span>`;
@@ -1040,9 +1060,10 @@
     window.shareSummary = () => {
       const d = waData(); let paid = 0, cnt = 0, L = 0, G = 0, K = 0;
       const lines = d.ids.map(k => { const r = d.rows[k], ok = r.status === 'Paid', a = parseFloat(r.amount) || 0; if (ok) { paid += a; cnt++; } return `${ok ? '✅' : '⏳'} ${r.name} – ${inr(a)}`; });
-      Object.values(groupMembers).forEach(m => { L += m.ladies || 0; G += m.gents || 0; K += m.kids || 0; });
-      let t = d.head + `\n💰 Collected ${inr(paid)} · ${cnt} of ${d.n} paid\n` + lines.join('\n');
-      if (L + G + K) t += `\n\n👥 ${L + G + K} people (👩 ${L} · 👨 ${G} · 🧒 ${K})`;
+      const S = summaryData();
+      let t = d.head + `\n💰 Collected ${inr(S.collected)} · Pending ${inr(S.pendingAmt)} (${S.paidCount} of ${S.n} paid)\n` + lines.join('\n');
+      t += `\n\n🎉 Joining: ${S.yes} · ❌ Not joining: ${S.no} · ❓ Not sure: ${S.maybe}`;
+      if (S.people) t += `\n👥 ${S.people} people (👩 ${S.l.t} · 👨 ${S.g.t} · 🧒 ${S.k.t})\n🟢 Veg ${S.veg} · 🔴 Non-veg ${S.nv}`;
       if (d.eids.length) {
         t += `\n\n🧾 Expenses ${inr(d.etotal)} · each share ${inr(d.share)}`;
         d.ids.forEach(k => { const net = d.spent(k) - d.share, nm = d.rows[k].name; if (net > 0.005) t += `\n• ${nm} gets back ${inr(net)}`; else if (net < -0.005) t += `\n• ${nm} owes ${inr(-net)}`; });
@@ -1060,12 +1081,41 @@
       waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
     };
 
+    // ---- Summary ----
+    function summaryData() {
+      const rows = {};
+      Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: 'Pending' });
+      Object.keys(monthPayments).forEach(k => { if (rows[k]) rows[k] = Object.assign({}, rows[k], monthPayments[k]); });
+      const S = { n: 0, paidCount: 0, collected: 0, pendingAmt: 0, pendingNames: [], yes: 0, no: 0, maybe: 0, l: { t: 0, nv: 0 }, g: { t: 0, nv: 0 }, k: { t: 0, nv: 0 } };
+      Object.keys(rows).forEach(k => { const r = rows[k], a = parseFloat(r.amount) || 0; S.n++; if (r.status === 'Paid') { S.paidCount++; S.collected += a; } else { S.pendingAmt += a; S.pendingNames.push(r.name); } });
+      Object.keys(groupMembers).forEach(k => { const m = groupMembers[k], rs = rsvpOf(m); S[rs]++; if (rs !== 'yes') return; const x = split(m); ['l', 'g', 'k'].forEach(c => { S[c].t += x[c].t; S[c].nv += x[c].nv; }); });
+      S.people = S.l.t + S.g.t + S.k.t; S.nv = S.l.nv + S.g.nv + S.k.nv; S.veg = S.people - S.nv;
+      return S;
+    }
+    function renderSummary() {
+      const tiles = document.getElementById('sum-tiles'); if (!tiles) return;
+      const S = summaryData(), T = (n, l, sm, w) => `<div class="tile${w ? ' w' : ''}"><b>${n}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+      const pc = S.n - S.paidCount;
+      tiles.innerHTML = T(`${S.paidCount} of ${S.n}`, 'members paid') + T(inr(S.collected), 'collected') + T(inr(S.pendingAmt), 'pending', `${pc} member${pc === 1 ? '' : 's'}`)
+        + T(S.yes, '✅ joining') + T(S.no, '❌ not joining') + T(S.maybe, '❓ not sure')
+        + T(S.people, '👥 people joining', `👩 ${S.l.t} · 👨 ${S.g.t} · 🧒 ${S.k.t}`, true) + T(`🟢 ${S.veg} · 🔴 ${S.nv}`, 'veg · non-veg', '', true);
+      const R = (lb, f) => `<tr><th>${lb}</th><td>${f(S.l)}</td><td>${f(S.g)}</td><td>${f(S.k)}</td><td><b>${f({ t: S.people, nv: S.nv })}</b></td></tr>`;
+      document.getElementById('sum-table').innerHTML = `<table class="vt"><tr><th></th><th>👩 Ladies</th><th>👨 Gents</th><th>🧒 Kids</th><th>Total</th></tr>${R('🟢 Veg', c => c.t - c.nv)}${R('🔴 Non-veg', c => c.nv)}${R('All', c => c.t)}</table>`;
+      const X = [], tot = S.collected + S.pendingAmt, ids = Object.keys(dishes), eids = Object.keys(expenses);
+      if (S.pendingNames.length) X.push('⏳ Waiting on: ' + S.pendingNames.slice(0, 6).map(esc).join(', ') + (S.pendingNames.length > 6 ? ` +${S.pendingNames.length - 6} more` : ''));
+      if (tot) X.push(`📋 Expected ${inr(tot)} · ${Math.round(S.collected / tot * 100)}% collected`);
+      if (S.n) { const fam = {}; ids.forEach(k => { if (groupMembers[dishes[k].family]) fam[dishes[k].family] = 1; }); X.push(`🍽️ ${ids.length} dish${ids.length === 1 ? '' : 'es'} · ${S.n - Object.keys(fam).length} yet to choose`); }
+      if (eids.length) { const et = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0); X.push(`🧾 Expenses ${inr(et)} · each share ${inr(S.n ? et / S.n : 0)}`); }
+      document.getElementById('sum-extra').innerHTML = X.map(x => `<div>${x}</div>`).join('');
+    }
+
     // ---- Food: who brings what ----
     let dishes = {};
     const KIND = { Starter: '🥗', Main: '🍛', Sweet: '🍰', Drink: '🥤', Other: '🍽️' };
     onValue(gref('dishes'), (sn) => { dishes = sn.val() || {}; renderFood(); });
     onValue(gref('group_members'), () => renderFood());
     function renderFood() {
+      renderSummary();
       const ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
       const mem = Object.keys(groupMembers), fams = {};
       ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
@@ -1083,7 +1133,7 @@
       });
     }
     function pickOn(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
-    ['dishKind', 'dishVeg'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
+    ['dishKind', 'dishVeg', 'mmRsvp'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
     window.openDishModal = function(id) {
       const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
       const d = id ? dishes[id] : null, taken = {}; Object.keys(dishes).forEach(k => taken[dishes[k].family] = 1);
