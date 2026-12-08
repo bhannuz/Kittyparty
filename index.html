@@ -181,12 +181,6 @@
     .pcode{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pcode small{display:block;font-size:11px;color:var(--soft);font-weight:700;margin-bottom:4px}
     .pcode .cr{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px;font-weight:600}.pcode .cr span{color:var(--soft);min-width:66px}.pcode .cr b{flex:1;font-size:15px;letter-spacing:.5px;overflow-wrap:anywhere}
     .pmenu .pcode button.cp{display:inline-block;width:auto;padding:4px 10px;font-size:12px;background:var(--pri-soft);color:var(--pri);border-radius:99px}
-    .sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-    .tile{grid-column:span 2;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;min-width:0}
-    .tile.w{grid-column:span 3}
-    .tile b{display:block;font-size:17px;color:var(--pri);overflow-wrap:anywhere;line-height:1.2}.tile span{display:block;font-size:11.5px;color:var(--soft);font-weight:700;margin-top:2px}.tile small{display:block;font-size:11px;color:var(--soft);font-weight:600}
-    .vt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.vt th,.vt td{padding:6px 3px;text-align:center;border-top:1px solid var(--line)}.vt th{font-weight:800;color:var(--soft);font-size:12px}.vt tr>*:first-child{text-align:left;white-space:nowrap}.vt td{font-weight:700}
-    .sx{margin-top:10px;font-size:13px;color:var(--soft);font-weight:600}.sx div{padding:3px 0}
     #mmRsvp button{padding:8px 9px;font-size:12.5px}
     .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
     #payments-tbody{display:block}
@@ -207,6 +201,8 @@
     .pay{border:0;border-radius:99px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:12px;padding:5px 11px;cursor:pointer}
     .ok-t{color:var(--pri);font-weight:800}
     .mt-note{font-size:11.5px;color:var(--soft);font-weight:600;margin-top:8px}
+    .mt th{padding:6px 2px;font-size:11px}.mt td.nm{max-width:76px}
+    #payListBody .mt td.nm{max-width:110px}
   </style>
 </head>
 <body class="locked">
@@ -276,13 +272,6 @@
 
 
     <section id="view-home" class="pane on">
-      <div class="card" id="summary">
-        <h3 style="margin:0 0 10px">📊 Summary</h3>
-        <div class="sgrid" id="sum-tiles"></div>
-        <div class="muted" style="margin-top:12px;font-weight:800">Who eats what <span style="font-weight:600">(families joining)</span></div>
-        <div id="sum-table"></div>
-        <div class="sx" id="sum-extra"></div>
-      </div>
       <div class="card" hidden>
         <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
         <div class="bar"><i id="progress-bar"></i></div>
@@ -293,7 +282,7 @@
     <!-- PAYMENTS -->
     <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
       <div class="card">
-        <div class="sbar"><span class="muted">Tap a member to see details</span><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></div>
+        <div class="sbar"><span class="muted">Tap a row for details</span><span style="display:flex;gap:6px;flex:none"><button class="sbtn" onclick="window.openPayList()">💳 Pay</button><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></span></div>
         <div class="mflt">
           <input type="search" id="mSearch" placeholder="🔍 Search name" aria-label="Search member">
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
@@ -460,6 +449,17 @@
       <select id="npCopy"></select>
       <p class="muted" style="margin:8px 0 0">You can add or remove members after creating the party. Payments and expenses always start fresh.</p>
       <div class="row"><button class="cancel" onclick="window.closeNewParty()">Cancel</button><button class="save" id="btnSaveNP">Create</button></div>
+    </div>
+  </div>
+
+  <!-- Payments list -->
+  <div id="payListModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closePayList()">
+    <div class="sheet" style="max-width:460px">
+      <h3 style="font-size:20px">💳 Payments</h3>
+      <p class="muted" id="plSum" style="margin:0 0 10px"></p>
+      <div class="pick" id="plFilter" style="margin-bottom:10px"><button type="button" class="on" data-v="all">All</button><button type="button" data-v="paid">✓ Paid</button><button type="button" data-v="pending">⏳ Pending</button></div>
+      <div class="tw" id="payListBody"></div>
+      <div class="row"><button class="cancel" onclick="window.closePayList()">Close</button></div>
     </div>
   </div>
 
@@ -683,24 +683,22 @@
         box.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
         if (!window.__membersOpened && can) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
       } else {
-        let sA = 0, sL = 0, sG = 0, sK = 0, paidN = 0, body = '';
-        const cell = (c) => c.t ? `${c.t}${c.nv ? `<i>${c.nv}</i>` : ''}` : '–';
+        let sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sN = 0, body = '';
+        const n0 = (v) => v || '–';
         keep.forEach(k => {
-          const r = rows[k], m = groupMembers[k], isPaid = r.status === 'Paid', amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m);
-          sA += amt; if (isPaid) paidN++;
-          if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; }
-          const st = isPaid ? '<span class="chip ok">Paid</span>' : ((upi || can) ? `<button class="pay" data-k="${esc(k)}">Pay</button>` : '<span class="chip wait">Due</span>');
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${st}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${cell(x.l)}</td><td>${cell(x.g)}</td><td>${cell(x.k)}</td></tr>`;
+          const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
+          sA += amt;
+          if (rs === 'yes') { sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td>₹${amt.toLocaleString('en-IN')}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td>${n0(x.l.t)}</td><td>${n0(x.g.t)}</td><td>${n0(x.k.t)}</td><td>${n0(v)}</td><td>${n0(nv)}</td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="7" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${paidN}/${keep.length}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Status</th><th>Joins</th><th>👩</th><th>👨</th><th>🧒</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · red number = non-veg · 👩 👨 🧒 totals count joining families · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="8" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td></td><td>${sL}</td><td>${sG}</td><td>${sK}</td><td>${sV}</td><td>${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Amount</th><th>Join</th><th>👩</th><th>👨</th><th>🧒</th><th>🟢 Veg</th><th>🔴 Non-veg</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
-          const pb = e.target.closest('.pay'); if (pb) return window.openPay(pb.dataset.k);
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
         };
       }
-      renderSummary();
+      if (document.getElementById('payListModal').style.display === 'flex') renderPayList();
     }
     [['mSearch', 'q', 'input'], ['mFPay', 'pay', 'change'], ['mFJoin', 'join', 'change'], ['mFFood', 'food', 'change']].forEach(([id, key, ev]) => document.getElementById(id).addEventListener(ev, (e) => { mf[key] = key === 'q' ? e.target.value.trim().toLowerCase() : e.target.value; renderPayments(); }));
     document.getElementById('mClear').addEventListener('click', () => { Object.assign(mf, { q: '', pay: 'all', join: 'all', food: 'all' }); ['mSearch', 'mFPay', 'mFJoin', 'mFFood'].forEach((id, i) => document.getElementById(id).value = i ? 'all' : ''); renderPayments(); });
@@ -984,7 +982,6 @@
     onValue(gref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
     onValue(gref('group_members'), () => renderExp());
     function renderExp() {
-      renderSummary();
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
       document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${n} member${n === 1 ? '' : 's'} · each share <b>${inr(share)}</b></span>`;
@@ -1129,6 +1126,29 @@
       waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
     };
 
+    // ---- Payments list: every member, amount and date ----
+    let plf = 'all';
+    function renderPayList() {
+      const el = document.getElementById('payListBody'); if (!el) return;
+      const rows = {};
+      Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: 'Pending', date: '' });
+      Object.keys(monthPayments).forEach(k => { if (rows[k]) rows[k] = Object.assign({}, rows[k], monthPayments[k]); });
+      let col = 0, pend = 0, pn = 0;
+      Object.keys(rows).forEach(k => { const a = parseFloat(rows[k].amount) || 0; if (rows[k].status === 'Paid') col += a; else { pend += a; pn++; } });
+      document.getElementById('plSum').innerHTML = `Collected <b>${inr(col)}</b> · Pending <b>${inr(pend)}</b> (${pn} member${pn === 1 ? '' : 's'})`;
+      const ids = Object.keys(rows).filter(k => plf === 'all' || (plf === 'paid') === (rows[k].status === 'Paid'));
+      const upi = (parties[PID] || {}).upi, can = document.body.classList.contains('edit');
+      const body = ids.map(k => {
+        const r = rows[k], paid = r.status === 'Paid', a = parseFloat(r.amount) || 0;
+        return `<tr><td class="nm">${esc(r.name)}</td><td>${inr(a)}</td><td>${paid && r.date ? esc(shortDate(r.date)) : '–'}</td><td>${paid ? '<span class="chip ok">Paid</span>' : ((upi || can) ? `<button class="pay" data-k="${esc(k)}">Pay</button>` : '<span class="chip wait">Due</span>')}</td></tr>`;
+      }).join('') || '<tr><td colspan="4" class="empty">No members here.</td></tr>';
+      el.innerHTML = `<table class="mt"><thead><tr><th>Member</th><th>Amount</th><th>Paid on</th><th>Status</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+    window.openPayList = () => { renderPayList(); document.getElementById('payListModal').style.display = 'flex'; };
+    window.closePayList = () => { document.getElementById('payListModal').style.display = 'none'; };
+    document.getElementById('plFilter').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { plf = e.target.dataset.v; pickOn('plFilter', plf); renderPayList(); } });
+    document.getElementById('payListBody').addEventListener('click', (e) => { const b = e.target.closest('.pay'); if (b) window.openPay(b.dataset.k); });
+
     // ---- Pay ----
     window.setUpi = () => {
       const p = parties[PID] || {}, v = prompt('UPI ID to receive payments (for example name@bank). Leave empty to turn the Pay button off for members.', p.upi || '');
@@ -1184,30 +1204,12 @@
       S.people = S.l.t + S.g.t + S.k.t; S.nv = S.l.nv + S.g.nv + S.k.nv; S.veg = S.people - S.nv;
       return S;
     }
-    function renderSummary() {
-      const tiles = document.getElementById('sum-tiles'); if (!tiles) return;
-      const S = summaryData(), T = (n, l, sm, w) => `<div class="tile${w ? ' w' : ''}"><b>${n}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
-      const pc = S.n - S.paidCount;
-      tiles.innerHTML = T(`${S.paidCount} of ${S.n}`, 'members paid') + T(inr(S.collected), 'collected') + T(inr(S.pendingAmt), 'pending', `${pc} member${pc === 1 ? '' : 's'}`)
-        + T(S.yes, '✅ joining') + T(S.no, '❌ not joining') + T(S.maybe, '❓ not sure')
-        + T(S.people, '👥 people joining', `👩 ${S.l.t} · 👨 ${S.g.t} · 🧒 ${S.k.t}`, true) + T(`🟢 ${S.veg} · 🔴 ${S.nv}`, 'veg · non-veg', '', true);
-      const R = (lb, f) => `<tr><th>${lb}</th><td>${f(S.l)}</td><td>${f(S.g)}</td><td>${f(S.k)}</td><td><b>${f({ t: S.people, nv: S.nv })}</b></td></tr>`;
-      document.getElementById('sum-table').innerHTML = `<table class="vt"><tr><th></th><th>👩 Ladies</th><th>👨 Gents</th><th>🧒 Kids</th><th>Total</th></tr>${R('🟢 Veg', c => c.t - c.nv)}${R('🔴 Non-veg', c => c.nv)}${R('All', c => c.t)}</table>`;
-      const X = [], tot = S.collected + S.pendingAmt, ids = Object.keys(dishes), eids = Object.keys(expenses);
-      if (S.pendingNames.length) X.push('⏳ Waiting on: ' + S.pendingNames.slice(0, 6).map(esc).join(', ') + (S.pendingNames.length > 6 ? ` +${S.pendingNames.length - 6} more` : ''));
-      if (tot) X.push(`📋 Expected ${inr(tot)} · ${Math.round(S.collected / tot * 100)}% collected`);
-      if (S.n) { const fam = {}; ids.forEach(k => { if (groupMembers[dishes[k].family]) fam[dishes[k].family] = 1; }); X.push(`🍽️ ${ids.length} dish${ids.length === 1 ? '' : 'es'} · ${S.n - Object.keys(fam).length} yet to choose`); }
-      if (eids.length) { const et = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0); X.push(`🧾 Expenses ${inr(et)} · each share ${inr(S.n ? et / S.n : 0)}`); }
-      document.getElementById('sum-extra').innerHTML = X.map(x => `<div>${x}</div>`).join('');
-    }
-
     // ---- Food: who brings what ----
     let dishes = {};
     const KIND = { Starter: '🥗', Main: '🍛', Sweet: '🍰', Drink: '🥤', Other: '🍽️' };
     onValue(gref('dishes'), (sn) => { dishes = sn.val() || {}; renderFood(); });
     onValue(gref('group_members'), () => renderFood());
     function renderFood() {
-      renderSummary();
       const ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
       const mem = Object.keys(groupMembers), fams = {};
       ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
