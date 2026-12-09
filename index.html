@@ -192,7 +192,8 @@
     .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
     .fit .fv{flex:none;width:34px;height:34px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;padding:0;font-size:15px}.fit .qb2{flex:none;height:34px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:13px;padding:0 12px;cursor:pointer}
     .fin .muted{font-size:12px;font-weight:700}
-    .fseg select{width:100%;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+    .ib2{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:15px}
+    .fseg{align-items:center;flex-wrap:nowrap}.fseg select{flex:1;min-width:0;width:auto;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
     .fseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.fseg label{flex:1 1 28%;display:flex;align-items:center;gap:6px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.fseg label.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}.fseg input{margin:0}
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
     .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.mtabs button.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
@@ -358,7 +359,7 @@
 
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
-      <div class="sbar"><b>Expenses</b><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button></div>
+      <div class="sbar"><b>Expenses</b><span style="display:flex;gap:6px;align-items:center"><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button><button type="button" class="tbtn ib2" id="expShare" aria-label="Share expenses on WhatsApp" title="Share on WhatsApp">📤</button></span></div>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
       <details class="acc"><summary>⚖️ Split evenly · who owes whom</summary><div id="exp-bal"></div></details>
@@ -1310,14 +1311,6 @@
     (() => { const f = document.querySelector('.mflt'), i = document.getElementById('mSearch');
       document.getElementById('mSearchBtn').addEventListener('click', () => { f.classList.toggle('sx'); if (f.classList.contains('sx')) i.focus(); });
       document.getElementById('mClear').addEventListener('click', () => f.classList.remove('sx')); })();
-    document.getElementById('mShare').addEventListener('click', () => {
-      const rows = [...document.querySelectorAll('#payments-tbody tr[data-k]')]; if (!rows.length) return alert('No members to share.');
-      const c = (tr) => [...tr.cells].map(x => x.innerText.replace('✏️', '').replace(/\s+/g, ' ').trim());
-      let t = `*${(parties[PID] || {}).name || 'Meet Treat'}* – members summary\n(Name · Paid · Split · Joining · 👩/👨/🧒 · 🟢/🔴)\n\n`;
-      rows.forEach(tr => { const d = c(tr); t += d.join(' · ') + '\n'; });
-      const f = document.querySelector('#payments-tbody tfoot tr'); if (f) t += '\n*Total* – ' + c(f).slice(1).join(' · ');
-      if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
-    });
     (() => {
       const G = [['✓ Paid', 'mFPay', 'paid'], ['⏳ Pending', 'mFPay', 'pending'], ['✅ Joining', 'mFJoin', 'yes'], ['❌ Not joining', 'mFJoin', 'no'], ['❓ Not sure', 'mFJoin', 'maybe'], ['🟢 Veg', 'mFFood', 'veg'], ['🔴 Non veg', 'mFFood', 'nv']];
       const wrap = document.getElementById('mChips');
@@ -1413,6 +1406,42 @@
       else if (a === 'addm') { const v = prompt('New meal name (for example High tea)'); if (v && v.trim()) { const list = catList(), n = v.trim().slice(0, 30); list.push({ id: push(gref('food_cats')).key, name: n, e: guessEmoji(n) }); saveCats(list); } }
     });
     document.getElementById('food-meals').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-c]')) { e.preventDefault(); quickAdd(e.target.dataset.c); } });
+    // ---- WhatsApp summaries ----
+    const waShare = (t) => window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+    const pname = () => (parties[PID] || {}).name || 'Meet Treat';
+    const partyHead = () => { const raw = document.getElementById('display-party-date').dataset.raw || '', loc = document.getElementById('display-party-loc').innerText;
+      const l2 = [raw ? '📅 ' + fmtDate(raw) : '', loc && loc !== '—' ? '📍 ' + loc : ''].filter(Boolean).join(' · '); return `*${pname()}* 🎉` + (l2 ? '\n' + l2 : ''); };
+    const headcount = () => { let l = 0, g = 0, k2 = 0, vg = 0, nv = 0; Object.keys(groupMembers).forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); l += x.l.t; g += x.g.t; k2 += x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; }); return { l, g, k: k2, vg, nv }; };
+    const SIGN = '\n\n_Shared from Meet Treat_';
+    document.getElementById('mShare').addEventListener('click', () => {
+      const ids = [...document.querySelectorAll('#payments-tbody tr[data-k]')].map(tr => tr.dataset.k).filter(k => groupMembers[k]); if (!ids.length) return alert('No members to share.');
+      let paid = 0, due = 0, joining = 0; const lines = [];
+      ids.forEach(k => { const m = groupMembers[k], r = monthPayments[k] || {}, amt = parseFloat(r.amount != null ? r.amount : m.amount) || 0, rs = rsvpOf(m), x = split(m), P = r.status === 'Paid';
+        due += amt; if (P) paid += amt; if (rs === 'yes') joining++;
+        lines.push(`${rs === 'no' ? '❌' : (P ? '✅' : '⏳')} ${m.name} – ${P ? inr(amt) : 'pending'}${rs === 'no' ? ' · not joining' : ' · ' + x.l.t + '/' + x.g.t + '/' + x.k.t}`); });
+      const h = headcount();
+      waShare(partyHead() + `\n\n👥 *Members summary*\nJoining: ${joining} of ${ids.length} members\n👩/👨/🧒 *${h.l}/${h.g}/${h.k}* · 🟢/🔴 *${h.vg}/${h.nv}*\n💰 Paid *${inr(paid)}* of ${inr(due)}\n\n` + lines.join('\n') + SIGN);
+    });
+    document.getElementById('expShare').addEventListener('click', () => {
+      const mem = Object.keys(groupMembers), n = mem.length, ids = Object.keys(expenses); if (!ids.length) return alert('No expenses to share.');
+      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
+      const items = ids.sort((a, b) => String(expenses[a].date || '').localeCompare(String(expenses[b].date || ''))).map(k => { const e = expenses[k], w = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : ''; return `• ${e.item} – ${inr(parseFloat(e.amount) || 0)}${w ? ' (' + w + ')' : ''}`; });
+      const bal = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - share, nm = groupMembers[k].name;
+        return net > 0.005 ? `🟢 ${nm} gets back ${inr(net)}` : (net < -0.005 ? `🔴 ${nm} owes ${inr(-net)}` : `⚪ ${nm} settled`); });
+      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${n} member${n === 1 ? '' : 's'}\nEach share *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who owes whom*\n${bal.join('\n')}` + SIGN);
+    });
+    window.shareFood = () => {
+      const fm = foodMode(), h = headcount(), L = catList(), p = parties[PID] || {}; let body = '';
+      if (fm === 'potluck') {
+        const ids = Object.keys(dishes); if (!ids.length) return alert('Nothing to share yet.');
+        body = L.map(c => { const cs = ids.filter(k => dishes[k].cat === c.id); return cs.length ? `${c.e} *${c.name}*\n` + cs.map(k => `${dishes[k].veg ? '🟢' : '🔴'} ${dishes[k].name} – ${groupMembers[dishes[k].family] ? groupMembers[dishes[k].family].name : 'not decided'}`).join('\n') : ''; }).filter(Boolean).join('\n\n');
+      } else {
+        const ids = Object.keys(menu); if (!ids.length) return alert('Nothing to share yet.');
+        body = L.map(c => { const cs = ids.filter(k => menu[k].cat === c.id); return cs.length ? `${c.e} *${c.name}*\n` + cs.map(k => `${menu[k].veg === false ? '🔴' : '🟢'} ${menu[k].name}${menu[k].ok ? ' ✓' : ''}`).join('\n') : ''; }).filter(Boolean).join('\n\n') + '\n\n✓ confirmed';
+      }
+      const by = fm === 'host' ? '\nArranged by ' + (groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host') : (fm === 'catering' ? '\nCatering' : '');
+      waShare(`*${pname()}* 🍽️ ${fm === 'potluck' ? 'Food plan' : 'Final menu'}\n👩/👨/🧒 *${h.l}/${h.g}/${h.k}* · ${h.l + h.g + h.k} guests · 🟢/🔴 *${h.vg}/${h.nv}*${by}\n\n` + body + SIGN);
+    };
     // ---- Host / catering menu plan ----
     let menu = {}, planCat = null, planVeg = '1';
     onValue(gref('menu'), (sn) => { menu = sn.val() || {}; renderPlan(); });
@@ -1420,7 +1449,8 @@
     const whoName = (k) => k === 'caterer' ? 'Caterer' : (groupMembers[k] ? groupMembers[k].name : '');
     function applyFoodMode() {
       const fm = foodMode(), can = document.body.classList.contains('edit'), seg = document.getElementById('foodSeg');
-      seg.innerHTML = `<select id="foodModeSel" aria-label="Food arrangement"${can ? '' : ' disabled'}>` + [['potluck', '🍲 Potluck – members bring dishes'], ['host', '🧑‍🍳 Host arranges food'], ['catering', '🍽️ Catering']].map(o => `<option value="${o[0]}"${fm === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select>';
+      seg.innerHTML = `<select id="foodModeSel" aria-label="Food arrangement"${can ? '' : ' disabled'}>` + [['potluck', '🍲 Potluck – members bring dishes'], ['host', '🧑‍🍳 Host arranges food'], ['catering', '🍽️ Catering']].map(o => `<option value="${o[0]}"${fm === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select><button type="button" class="tbtn ib2" id="foodShare" aria-label="Share food plan on WhatsApp" title="Share on WhatsApp">📤</button>';
+      document.getElementById('foodShare').onclick = () => window.shareFood();
       document.getElementById('foodModeSel').onchange = (e) => update(ref(db, `parties/${PID}`), { food: e.target.value }).catch(fail);
       document.getElementById('foodPotluck').style.display = fm === 'potluck' ? '' : 'none';
       document.getElementById('foodPlan').style.display = fm === 'potluck' ? 'none' : '';
