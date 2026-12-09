@@ -191,7 +191,8 @@
     .mflt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
     .mflt select{display:none}
     .mflt input{display:none;flex:1 1 100%;order:-1;padding:7px 10px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}.mflt.sx input{display:block}
-    .mflt .chips{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.mflt .chips::-webkit-scrollbar{display:none}
+    .mflt .fdd{position:relative;flex:1;min-width:0}.mflt .fb{padding:6px 12px;font-size:13px;border-radius:10px}
+    .mflt .fpn{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:20;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);width:min(330px,88vw);flex-wrap:wrap;gap:6px}.mflt .fpn.open{display:flex}
     .mflt .chip{flex:none;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
     .mflt .chip.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
     .mflt .ibs{display:flex;gap:4px;flex:none}
@@ -297,7 +298,7 @@
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
           <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="veg">🟢 Veg only</option></select>
-          <div class="chips" id="mChips"></div>
+          <div class="fdd"><button type="button" class="tbtn fb" id="mFBtn" aria-haspopup="true">⚙ Filter <span id="mFCnt"></span> ▾</button><div class="fpn" id="mChips"></div></div>
           <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
         </div>
         <span id="tableMonthTitle" hidden></span>
@@ -1262,7 +1263,10 @@
     (() => {
       const G = [['✓ Paid', 'mFPay', 'paid'], ['⏳ Pending', 'mFPay', 'pending'], ['✅ Joining', 'mFJoin', 'yes'], ['❌ Not joining', 'mFJoin', 'no'], ['❓ Not sure', 'mFJoin', 'maybe'], ['🟢 Veg', 'mFFood', 'veg'], ['🔴 Non veg', 'mFFood', 'nv']];
       const wrap = document.getElementById('mChips');
-      const sync = () => G.forEach(g => g.el.classList.toggle('on', document.getElementById(g[1]).value === g[2]));
+      const sync = () => { G.forEach(g => g.el.classList.toggle('on', document.getElementById(g[1]).value === g[2]));
+        const n = ['mFPay', 'mFJoin', 'mFFood'].filter(id => document.getElementById(id).value !== 'all').length; document.getElementById('mFCnt').textContent = n ? '(' + n + ')' : ''; };
+      document.getElementById('mFBtn').addEventListener('click', (e) => { e.stopPropagation(); wrap.classList.toggle('open'); });
+      document.addEventListener('click', (e) => { if (!e.target.closest('.fdd')) wrap.classList.remove('open'); });
       G.forEach(g => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = g[0];
         b.addEventListener('click', () => { const sel = document.getElementById(g[1]); sel.value = sel.value === g[2] ? 'all' : g[2]; sel.dispatchEvent(new Event('change')); sync(); });
         g.el = b; wrap.appendChild(b); });
