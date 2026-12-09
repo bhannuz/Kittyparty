@@ -188,11 +188,14 @@
     .mtot .mh{font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--soft);margin-bottom:6px}
     .mtot .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
     .mtot small{display:block;font-size:11px;color:var(--soft);font-weight:700}.mtot b{font-size:15px}
-    .mflt{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;align-items:center}
-    .mflt input{display:none;grid-column:1/-1;order:-1}.mflt.sx input{display:block}
-    .mflt select{width:100%;min-width:0}.mflt .ibs{display:flex;gap:6px;justify-content:flex-end}
-    .mflt input,.mflt select{padding:8px 8px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;text-overflow:ellipsis}
-    .mflt .ib{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:16px;border-radius:10px}
+    .mflt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+    .mflt select{display:none}
+    .mflt input{display:none;flex:1 1 100%;order:-1;padding:7px 10px;font-size:16px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}.mflt.sx input{display:block}
+    .mflt .chips{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.mflt .chips::-webkit-scrollbar{display:none}
+    .mflt .chip{flex:none;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+    .mflt .chip.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
+    .mflt .ibs{display:flex;gap:4px;flex:none}
+    .mflt .ib{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:15px;border-radius:10px}
     .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
     .mt{width:100%;border-collapse:collapse;font-size:13px}
     .mt th{font-size:11.5px;color:var(--soft);font-weight:800;text-align:center;padding:6px 3px;border-bottom:1.5px solid var(--line);white-space:nowrap}
@@ -294,6 +297,7 @@
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
           <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="veg">🟢 Veg only</option></select>
+          <div class="chips" id="mChips"></div>
           <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
         </div>
         <span id="tableMonthTitle" hidden></span>
@@ -1255,6 +1259,15 @@
       const f = document.querySelector('#payments-tbody .mtot'); if (f) t += '\n*Totals* – ' + [...f.querySelectorAll('.mg > div')].map(d => d.innerText.replace(/\s*\n\s*/, ': ')).join(' · ');
       if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
     });
+    (() => {
+      const G = [['✓ Paid', 'mFPay', 'paid'], ['⏳ Pending', 'mFPay', 'pending'], ['✅ Joining', 'mFJoin', 'yes'], ['❌ Not joining', 'mFJoin', 'no'], ['❓ Not sure', 'mFJoin', 'maybe'], ['🟢 Veg', 'mFFood', 'veg'], ['🔴 Non veg', 'mFFood', 'nv']];
+      const wrap = document.getElementById('mChips');
+      const sync = () => G.forEach(g => g.el.classList.toggle('on', document.getElementById(g[1]).value === g[2]));
+      G.forEach(g => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = g[0];
+        b.addEventListener('click', () => { const sel = document.getElementById(g[1]); sel.value = sel.value === g[2] ? 'all' : g[2]; sel.dispatchEvent(new Event('change')); sync(); });
+        g.el = b; wrap.appendChild(b); });
+      document.getElementById('mClear').addEventListener('click', () => setTimeout(sync, 0)); sync();
+    })();
     // ---- Food mode: catering vs potluck ----
     const foodMode = () => (parties[PID] || {}).food === 'catering' ? 'catering' : 'potluck';
     function applyFoodMode() {
