@@ -190,6 +190,7 @@
     #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
     #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
     .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
+    .fseg select{width:100%;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
     .fseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.fseg label{flex:1 1 28%;display:flex;align-items:center;gap:6px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.fseg label.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}.fseg input{margin:0}
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
     .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.mtabs button.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
@@ -316,7 +317,7 @@
 
     <div class="tabs" role="tablist">
       <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">👥 Members</button>
-      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">💸 Split</button>
+      <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">💸 Expenses</button>
       <button id="tab-btn-food" onclick="window.switchTab('food')">🍽️ Food</button>
     </div>
 
@@ -1418,16 +1419,11 @@
     const whoName = (k) => k === 'caterer' ? 'Caterer' : (groupMembers[k] ? groupMembers[k].name : '');
     function applyFoodMode() {
       const fm = foodMode(), can = document.body.classList.contains('edit'), seg = document.getElementById('foodSeg');
-      seg.innerHTML = [['potluck', 'Potluck'], ['host', 'Host arranges'], ['catering', 'Catering']].map(o => `<label class="${fm === o[0] ? 'on' : ''}"><input type="radio" name="fmode" value="${o[0]}"${fm === o[0] ? ' checked' : ''}${can ? '' : ' disabled'}>${o[1]}</label>`).join('');
-      seg.querySelectorAll('input').forEach(i => i.onchange = () => update(ref(db, `parties/${PID}`), { food: i.value }).catch(fail));
+      seg.innerHTML = `<select id="foodModeSel" aria-label="Food arrangement"${can ? '' : ' disabled'}>` + [['potluck', '🍲 Potluck – members bring dishes'], ['host', '🧑‍🍳 Host arranges food'], ['catering', '🍽️ Catering']].map(o => `<option value="${o[0]}"${fm === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select>';
+      document.getElementById('foodModeSel').onchange = (e) => update(ref(db, `parties/${PID}`), { food: e.target.value }).catch(fail);
       document.getElementById('foodPotluck').style.display = fm === 'potluck' ? '' : 'none';
       document.getElementById('foodPlan').style.display = fm === 'potluck' ? 'none' : '';
-      const box = document.getElementById('cateringBox'); box.style.display = fm === 'potluck' ? 'none' : '';
-      if (fm !== 'potluck') {
-        let a = 0, vg = 0, nv = 0;
-        Object.keys(groupMembers).forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); a += x.l.t + x.g.t + x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; });
-        box.innerHTML = `<div class="hrow"><span>Guests joining</span><b>${a}</b></div><div class="hrow"><span>🟢 Veg</span><b>${vg}</b></div><div class="hrow"><span>🔴 Non-veg</span><b>${nv}</b></div>`;
-      }
+      document.getElementById('cateringBox').style.display = 'none';
       renderPlan();
       if (document.getElementById('detailModal').style.display === 'flex' && window.__lastDetail) window.showMember(window.__lastDetail);
     }
