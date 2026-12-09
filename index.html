@@ -212,6 +212,25 @@
     .mt-note{font-size:11.5px;color:var(--soft);font-weight:600;margin-top:8px}
     .mt th{padding:6px 2px;font-size:11px}.mt td.nm{max-width:76px}
     #payListBody .mt td.nm{max-width:110px}
+    #food-meals details{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+    #food-meals summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;display:flex;align-items:center;gap:8px}
+    #food-meals summary::-webkit-details-marker{display:none}#food-meals summary:after{content:"▸";color:var(--soft)}#food-meals details[open] summary:after{content:"▾"}
+    #food-meals .cnt{font-size:12px;font-weight:700;color:var(--soft);margin-left:auto}
+    #food-meals .warn{color:var(--wait);background:var(--wait-soft);border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:800}
+    #food-meals .in{padding:0 14px 8px}
+    #food-meals .dish{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}#food-meals .dish:first-child{border-top:0}
+    #food-meals .dish b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+    #food-meals .dish small{display:block;font-size:11.5px;color:var(--soft);font-weight:600}
+    .who{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;max-width:44%;overflow:hidden;text-overflow:ellipsis}
+    button.who:after{content:" ▾";color:var(--soft)}.who.un{background:var(--wait-soft);color:var(--wait);border-color:transparent}
+    .rrow{display:flex;gap:8px;flex-wrap:wrap}
+    .rp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 13px;font-weight:800;font-size:13px;cursor:pointer;margin:0!important}
+    .rp:has(input:checked){background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+    .rp input{position:absolute;opacity:0;pointer-events:none}.rp:has(input:focus-visible){outline:3px solid var(--pri);outline-offset:2px}
+    .radl{max-height:196px;overflow-y:auto;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+    .radl label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-weight:700;cursor:pointer;margin:0}.radl label:first-child{border-top:0}
+    .radl input{accent-color:var(--pri);width:20px;height:20px;margin:0;flex:none}.radl label:has(input:checked){background:var(--pri-soft);color:var(--pri)}
+    .radl small{margin-left:auto;font-weight:600;color:var(--soft);font-size:12px}
   </style>
 </head>
 <body class="locked">
@@ -324,8 +343,9 @@
         <div class="card stat"><div class="n" id="food-yet">0</div><div class="l">yet to choose</div></div>
       </div>
       <p class="muted" id="food-yet-names" style="margin:0 2px 10px"></p>
-      <details class="acc"><summary>🍽️ Who brings what</summary><div id="food-list"></div></details>
-      <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button></div>
+      <div class="sbar" id="foodHead"><b>Meals</b><button class="sbtn edt" onclick="window.openCats()">⚙ Manage meals</button></div>
+      <div id="food-meals"></div>
+      <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div>
     </section>
 
     <!-- MEMBERS -->
@@ -383,14 +403,14 @@
     <div class="sheet">
       <h3 id="dishTitle">Add a dish</h3>
       <input type="hidden" id="dishId">
-      <label for="dishFam">Which family?</label>
-      <select id="dishFam"></select>
+      <label>Which meal?</label>
+      <div class="rrow" id="dishMeal"></div>
       <label for="dishName">Dish name</label>
       <input type="text" id="dishName" placeholder="e.g. Paneer Tikka">
-      <label>What kind of dish?</label>
-      <div class="pick" id="dishKind"><button type="button" class="on" data-v="Starter">🥗 Starter</button><button type="button" data-v="Main">🍛 Main</button><button type="button" data-v="Sweet">🍰 Sweet</button><button type="button" data-v="Drink">🥤 Drink</button><button type="button" data-v="Other">🍽️ Other</button></div>
       <label>Veg or non-veg?</label>
-      <div class="pick" id="dishVeg"><button type="button" class="on" data-v="1">🟢 Veg</button><button type="button" data-v="0">🔴 Non-veg</button></div>
+      <div class="rrow"><label class="rp"><input type="radio" name="dveg" value="1" checked>🟢 Veg</label><label class="rp"><input type="radio" name="dveg" value="0">🔴 Non-veg</label></div>
+      <label>Who brings it?</label>
+      <div id="dishFamBox"></div>
       <details class="dd"><summary>More details (optional)</summary><div class="in">
         <label for="dishServes">How many people will it serve?</label>
         <input type="number" id="dishServes" inputmode="numeric" min="0" placeholder="10">
@@ -399,6 +419,21 @@
       </div></details>
       <button class="tbtn" id="dishDelete" style="display:none;width:100%;margin-top:14px;color:var(--danger)">🗑️ Remove this dish</button>
       <div class="row"><button class="cancel" onclick="window.closeDishModal()">Cancel</button><button class="save" id="btnSaveDish">Save</button></div>
+    </div>
+  </div>
+
+  <div id="assignModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closeAssign()">
+    <div class="sheet" id="assignBody"></div>
+  </div>
+
+  <div id="catModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target===this)window.closeCats()">
+    <div class="sheet">
+      <h3>⚙ Manage meals</h3>
+      <p class="muted" style="margin:0 0 6px">Add, rename or delete meals. Dishes in a deleted meal move to “Other”.</p>
+      <div id="catList"></div>
+      <label for="catNew">Add a meal</label>
+      <div style="display:flex;gap:8px"><input type="text" id="catNew" placeholder="e.g. High tea" maxlength="30"><button class="sbtn" id="catAdd" style="padding:0 16px">+ Add</button></div>
+      <div class="row"><button class="cancel" onclick="window.closeCats()">Done</button></div>
     </div>
   </div>
 
@@ -768,7 +803,7 @@
       const histHtml = hist.length ? hist.map(h => `<div class="hrow"><div><b>${inr(parseFloat(h.amount) || 0)}</b><span class="s">${esc(when(h))}${h.at ? ' · saved ' + esc(new Date(h.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</span></div><span class="chip ${h.status === 'Paid' ? 'ok' : 'wait'}">${h.status === 'Paid' ? 'Paid' : 'Waiting'}</span></div>`).join('') : '<div class="empty">No payments saved yet.</div>';
       const expHtml = mine.length ? mine.map(k => `<div class="hrow"><div><b>${esc(expenses[k].item)}</b><span class="s">${esc(fmtDate(expenses[k].date))}</span></div><b>${inr(parseFloat(expenses[k].amount) || 0)}</b></div>`).join('') : '<div class="empty">No expenses paid yet.</div>';
       const mineD = Object.keys(dishes).filter(k => dishes[k].family === id);
-      const dishHtml = mineD.length ? mineD.map(k => `<div class="hrow"><div><b><i class="dot${dishes[k].veg ? '' : ' nv'}"></i>${esc(dishes[k].name)}</b><span class="s">${KIND[dishes[k].kind] || '🍽️'} ${esc(dishes[k].kind || 'Dish')}${dishes[k].serves ? ' · serves ' + dishes[k].serves : ''}</span></div></div>`).join('') : '<div class="empty">No dish chosen yet.</div>';
+      const dishHtml = mineD.length ? mineD.map(k => `<div class="hrow"><div><b><i class="dot${dishes[k].veg ? '' : ' nv'}"></i>${esc(dishes[k].name)}</b><span class="s">${esc(catName(dishes[k]))}${dishes[k].serves ? ' · serves ' + dishes[k].serves : ''}</span></div></div>`).join('') : '<div class="empty">No dish chosen yet.</div>';
       const balChip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
       document.getElementById('detBody').innerHTML = `
         <div class="dh"><div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(m.name)}</h3><span class="muted">${m.phone ? '📞 ' + esc(m.phone) : 'No phone added'}</span></div></div>
@@ -1276,7 +1311,7 @@
     const foodMode = () => (parties[PID] || {}).food === 'catering' ? 'catering' : 'potluck';
     function applyFoodMode() {
       const cat = foodMode() === 'catering', v = document.getElementById('view-food');
-      v.querySelectorAll('.stats, #food-yet-names, details.acc, .acts2').forEach(e => e.style.display = cat ? 'none' : '');
+      v.querySelectorAll('.stats, #food-yet-names, #foodHead, #food-meals, .acts2').forEach(e => e.style.display = cat ? 'none' : '');
       const box = document.getElementById('cateringBox'); box.style.display = cat ? '' : 'none';
       if (cat) {
         let a = 0, vg = 0, nv = 0;
@@ -1295,9 +1330,16 @@
     const KIND = { Starter: '🥗', Main: '🍛', Sweet: '🍰', Drink: '🥤', Other: '🍽️' };
     onValue(gref('dishes'), (sn) => { dishes = sn.val() || {}; renderFood(); });
     onValue(gref('group_members'), () => renderFood());
+    const DEF_CATS = [{ id: 'breakfast', name: 'Breakfast', e: '🌅' }, { id: 'lunch', name: 'Lunch', e: '🍛' }, { id: 'dinner', name: 'Dinner', e: '🌙' }, { id: 'snacks', name: 'Snacks', e: '🍿' }];
+    let cats = null; const foodOpen = {};
+    onValue(gref('food_cats'), (sn) => { cats = sn.val(); renderFood(); if (document.getElementById('catModal').style.display === 'flex') renderCats(); });
+    const catList = () => cats ? Object.keys(cats).map(id => ({ id, name: cats[id].name || 'Meal', e: cats[id].e || '🍽️', o: cats[id].o || 0 })).sort((a, b) => a.o - b.o) : DEF_CATS.map(c => Object.assign({}, c));
+    const catName = (d) => { const c = catList().find(x => x.id === (d && d.cat)); return c ? c.e + ' ' + c.name : '🍽️ Other'; };
+    const guessEmoji = (n) => { n = n.toLowerCase(); return /break|morning/.test(n) ? '🌅' : /lunch/.test(n) ? '🍛' : /dinner|supper/.test(n) ? '🌙' : /snack|starter/.test(n) ? '🍿' : /tea|coffee/.test(n) ? '☕' : /sweet|dessert/.test(n) ? '🍰' : /drink|juice|beverage/.test(n) ? '🥤' : /kid/.test(n) ? '🧒' : '🍽️'; };
+    const saveCats = (list) => set(gref('food_cats'), Object.fromEntries(list.map((c, i) => [c.id, { name: c.name, e: c.e, o: i }]))).catch(fail);
+    const sortedDishes = () => Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
     function renderFood() {
-      const ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
-      const mem = Object.keys(groupMembers), fams = {};
+      const ids = sortedDishes(), mem = Object.keys(groupMembers), fams = {}, can = document.body.classList.contains('edit');
       ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
       const yet = mem.filter(k => !fams[k]);
       document.getElementById('food-n').innerText = ids.length;
@@ -1305,28 +1347,50 @@
       document.getElementById('food-yet').innerText = yet.length;
       document.getElementById('food-yet-names').innerText = !ids.length ? '' : (yet.length ? 'Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ') : (mem.length ? 'Everyone has chosen a dish 🎉' : ''));
       document.getElementById('food-yet').parentNode.style.display = ids.length ? '' : 'none';
-      const L = document.getElementById('food-list'); L.innerHTML = '';
-      if (!ids.length) L.innerHTML = '<div class="empty">No dishes yet. Tap “Add a dish”.</div>';
-      ids.forEach(k => {
-        const d = dishes[k], fm = groupMembers[d.family] ? groupMembers[d.family].name : '—', r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="av">${esc(fm.charAt(0).toUpperCase())}</div><div class="g"><b><i class="dot${d.veg ? '' : ' nv'}"></i>${esc(d.name)}</b><span>${esc(fm)} · ${KIND[d.kind] || '🍽️'} ${esc(d.kind || '')}${d.serves ? ' · serves ' + d.serves : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></div><div class="acts edt"><button class="ic" aria-label="Edit ${esc(d.name)}" data-k="${esc(k)}" onclick="window.openDishModal(this.dataset.k)">✏️</button></div>`;
-        L.appendChild(r);
+      const box = document.getElementById('food-meals'); box.innerHTML = '';
+      const groups = catList().map(c => ({ id: c.id, label: c.e + ' ' + c.name, items: [] })), byId = {}; groups.forEach(g => byId[g.id] = g);
+      const other = { id: '_other', label: '🍽️ Other', items: [] };
+      ids.forEach(k => (byId[dishes[k].cat] || other).items.push(k));
+      if (other.items.length) groups.push(other);
+      groups.forEach(g => {
+        const open = g.items.filter(k => !groupMembers[dishes[k].family]).length, el = document.createElement('details');
+        el.dataset.m = g.id; if (foodOpen[g.id]) el.open = true;
+        const row = (k) => { const d = dishes[k], fm = groupMembers[d.family] ? groupMembers[d.family].name : '';
+          return `<div class="dish"><b><i class="dot${d.veg ? '' : ' nv'}"></i>${esc(d.name)}${(d.serves || d.note) ? `<small>${d.serves ? 'serves ' + d.serves : ''}${d.serves && d.note ? ' · ' : ''}${esc(d.note || '')}</small>` : ''}</b>${can ? `<button class="who${fm ? '' : ' un'}" data-k="${esc(k)}" data-a="who">${esc(fm || 'Not decided')}</button><button class="ic" data-k="${esc(k)}" data-a="edit" aria-label="Edit ${esc(d.name)}">✏️</button>` : `<span class="who${fm ? '' : ' un'}">${esc(fm || 'Not decided')}</span>`}</div>`; };
+        el.innerHTML = `<summary><span>${esc(g.label)}</span><span class="cnt">${g.items.length} dish${g.items.length === 1 ? '' : 'es'}</span>${open ? `<span class="warn">${open} open</span>` : ''}</summary><div class="in">${g.items.map(row).join('') || '<div class="muted" style="padding:10px 0">No dishes yet.</div>'}</div>`;
+        el.addEventListener('toggle', () => { foodOpen[g.id] = el.open; });
+        box.appendChild(el);
       });
+      if (!ids.length) box.insertAdjacentHTML('afterbegin', '<div class="empty">No dishes yet. Tap “+ Add a dish”.</div>');
     }
+    document.getElementById('food-meals').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      if (b.dataset.a === 'who') window.openAssign(b.dataset.k); else window.openDishModal(b.dataset.k);
+    });
     function pickOn(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
-    ['dishKind', 'dishVeg', 'mmRsvp'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
+    ['mmRsvp'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
+    function radioList(name, sel) {
+      const used = {}; Object.keys(dishes).forEach(k => { const f = dishes[k].family; if (f) used[f] = (used[f] || 0) + 1; });
+      return '<div class="radl">' + ['', ...Object.keys(groupMembers)].map(f => `<label><input type="radio" name="${name}" value="${esc(f)}"${f === (sel || '') ? ' checked' : ''}><span>${f ? esc(groupMembers[f].name) : 'Not decided yet'}</span>${f && used[f] ? `<small>bringing ${used[f]}</small>` : ''}</label>`).join('') + '</div>';
+    }
+    window.openAssign = (id) => {
+      const d = dishes[id]; if (!d) return;
+      document.getElementById('assignBody').innerHTML = `<h3>Who brings it?</h3><p class="muted" style="margin:0 0 10px">${esc(d.name)}</p>${radioList('afam', d.family)}<div class="row"><button class="cancel" onclick="window.closeAssign()">Cancel</button><button class="save" id="btnSaveAssign" data-k="${esc(id)}">Save</button></div>`;
+      document.getElementById('btnSaveAssign').onclick = (e) => { const c = document.querySelector('input[name=afam]:checked'); update(gref(`dishes/${e.target.dataset.k}`), { family: c ? c.value : '', updatedAt: new Date().toISOString() }).then(window.closeAssign).catch(fail); };
+      document.getElementById('assignModal').style.display = 'flex';
+    };
+    window.closeAssign = () => { document.getElementById('assignModal').style.display = 'none'; };
     window.openDishModal = function(id) {
-      const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
-      const d = id ? dishes[id] : null, taken = {}; Object.keys(dishes).forEach(k => taken[dishes[k].family] = 1);
-      document.getElementById('dishFam').innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('');
+      if (!Object.keys(groupMembers).length) return alert('Add a member first.');
+      const d = id ? dishes[id] : null, L = catList(), cur = d && L.some(c => c.id === d.cat) ? d.cat : L[0].id;
       document.getElementById('dishTitle').innerText = d ? 'Edit dish' : 'Add a dish';
       document.getElementById('dishId').value = id || '';
       document.getElementById('dishName').value = d ? d.name : '';
       document.getElementById('dishServes').value = d ? (d.serves || '') : '';
       document.getElementById('dishNote').value = d ? (d.note || '') : '';
-      document.getElementById('dishFam').value = d && groupMembers[d.family] ? d.family : (mem.find(k => !taken[k]) || mem[0]);
-      pickOn('dishKind', d ? (d.kind || 'Other') : 'Starter');
-      pickOn('dishVeg', d ? (d.veg ? 1 : 0) : 1);
+      document.getElementById('dishMeal').innerHTML = L.map(c => `<label class="rp"><input type="radio" name="dmeal" value="${esc(c.id)}"${c.id === cur ? ' checked' : ''}>${esc(c.e)} ${esc(c.name)}</label>`).join('');
+      document.querySelector(`input[name=dveg][value="${d && !d.veg ? 0 : 1}"]`).checked = true;
+      document.getElementById('dishFamBox').innerHTML = radioList('dfam', d ? d.family : '');
       document.getElementById('dishDelete').style.display = d ? '' : 'none';
       document.getElementById('dishModal').style.display = 'flex';
     };
@@ -1336,16 +1400,41 @@
       if (id && confirm('Remove this dish?')) remove(gref(`dishes/${id}`)).then(window.closeDishModal).catch(fail);
     });
     document.getElementById('btnSaveDish').addEventListener('click', () => {
-      const id = document.getElementById('dishId').value, on = (g) => { const b = document.querySelector('#' + g + ' button.on'); return b ? b.dataset.v : ''; };
-      const p = { family: document.getElementById('dishFam').value, name: document.getElementById('dishName').value.trim(), kind: on('dishKind') || 'Other', veg: on('dishVeg') !== '0', serves: Math.max(0, parseInt(document.getElementById('dishServes').value, 10) || 0), note: document.getElementById('dishNote').value.trim(), updatedAt: new Date().toISOString() };
+      const id = document.getElementById('dishId').value, q = (n) => document.querySelector(`input[name=${n}]:checked`);
+      const p = { family: q('dfam') ? q('dfam').value : '', name: document.getElementById('dishName').value.trim(), cat: q('dmeal') ? q('dmeal').value : '', veg: !q('dveg') || q('dveg').value !== '0', serves: Math.max(0, parseInt(document.getElementById('dishServes').value, 10) || 0), note: document.getElementById('dishNote').value.trim(), updatedAt: new Date().toISOString() };
       if (!p.name) return alert('Please add the dish name.');
       (id ? update(gref(`dishes/${id}`), p) : push(gref('dishes'), Object.assign({ createdAt: p.updatedAt }, p))).then(window.closeDishModal).catch(fail);
     });
+
+    // ---- Manage meals (add / rename / delete) ----
+    function renderCats() {
+      document.getElementById('catList').innerHTML = catList().map(c => { const n = Object.keys(dishes).filter(k => dishes[k].cat === c.id).length; return `<div class="hrow"><div><b>${esc(c.e)} ${esc(c.name)}</b><span class="s">${n} dish${n === 1 ? '' : 'es'}</span></div><div class="acts"><button class="ic" data-c="${esc(c.id)}" data-a="ren" aria-label="Rename ${esc(c.name)}">✏️</button><button class="ic" data-c="${esc(c.id)}" data-a="del" aria-label="Delete ${esc(c.name)}">🗑️</button></div></div>`; }).join('');
+    }
+    window.openCats = () => { renderCats(); document.getElementById('catNew').value = ''; document.getElementById('catModal').style.display = 'flex'; };
+    window.closeCats = () => { document.getElementById('catModal').style.display = 'none'; };
+    document.getElementById('catList').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const list = catList(), c = list.find(x => x.id === b.dataset.c); if (!c) return;
+      if (b.dataset.a === 'ren') { const v = prompt('Rename this meal', c.name); if (v && v.trim()) { c.name = v.trim().slice(0, 30); saveCats(list); } }
+      else {
+        if (list.length <= 1) return alert('Keep at least one meal.');
+        const n = Object.keys(dishes).filter(k => dishes[k].cat === c.id).length;
+        if (confirm(`Delete “${c.name}”?` + (n ? ` Its ${n} dish${n === 1 ? '' : 'es'} will move to “Other”.` : ''))) saveCats(list.filter(x => x.id !== c.id));
+      }
+    });
+    const addCat = () => { const i = document.getElementById('catNew'), v = i.value.trim(); if (!v) return; const list = catList(); list.push({ id: push(gref('food_cats')).key, name: v, e: guessEmoji(v) }); saveCats(list); i.value = ''; };
+    document.getElementById('catAdd').addEventListener('click', addCat);
+    document.getElementById('catNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') addCat(); });
+
+    // ---- Share the food plan on WhatsApp ----
     document.getElementById('btnShareFood')?.addEventListener('click', () => {
-      const d = waData(), ids = Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
-      const fams = {}; let t = d.head + '\n🍽️ *Food list*\n';
-      ids.forEach(k => { const x = dishes[k], m = groupMembers[x.family]; if (m) fams[x.family] = 1; t += `${x.veg ? '🟢' : '🔴'} ${x.name} – ${m ? m.name : '—'}${x.serves ? ' (serves ' + x.serves + ')' : ''}\n`; });
-      if (!ids.length) t += 'No dishes chosen yet.\n';
+      const d = waData(), ids = sortedDishes(), L = catList();
+      let t = d.head + '\n🍽️ *Food plan*\n';
+      const groups = L.map(c => ({ n: c.e + ' ' + c.name, k: ids.filter(k => dishes[k].cat === c.id) })), rest = ids.filter(k => !L.some(c => c.id === dishes[k].cat));
+      if (rest.length) groups.push({ n: '🍽️ Other', k: rest });
+      groups.forEach(g => { if (!g.k.length) return; t += `\n*${g.n}*\n`; g.k.forEach(k => { const x = dishes[k], m = groupMembers[x.family]; t += `${x.veg ? '🟢' : '🔴'} ${x.name} – ${m ? m.name : 'not decided'}${x.serves ? ' (serves ' + x.serves + ')' : ''}\n`; }); });
+      if (!ids.length) t += 'No dishes planned yet.\n';
+      const fams = {}; ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
       const yet = Object.keys(groupMembers).filter(k => !fams[k]);
       if (yet.length && ids.length) t += '\n⏳ Yet to choose: ' + yet.map(k => groupMembers[k].name).join(', ');
       waOpen('', t.trim() + '\n\n– Meet Treat');
