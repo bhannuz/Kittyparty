@@ -190,6 +190,7 @@
     #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
     #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
     .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
+    .fin .muted{font-size:12px;font-weight:700}
     .fseg select{width:100%;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
     .fseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.fseg label{flex:1 1 28%;display:flex;align-items:center;gap:6px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.fseg label.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}.fseg input{margin:0}
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
@@ -368,9 +369,9 @@
       <div id="cateringBox" class="card" style="display:none"></div>
       <div id="foodPlan" style="display:none">
         <div class="frow" id="fpHostRow"><label for="fpHost">Food host</label><select id="fpHost"></select></div>
-        <div class="mtabs" id="fpTabs"></div>
+        <div class="frow"><label for="fpMeal">Meal</label><select id="fpMeal"></select></div>
         <div class="frow"><label for="fpWho">Adding as</label><select id="fpWho"></select></div>
-        <div class="fadd"><button type="button" class="fv" id="fpVeg" aria-label="Veg or non-veg">🟢</button><input type="text" id="fpIn" placeholder="Add an item, e.g. Idli" maxlength="60"><button type="button" class="qb2" id="fpAdd">Add</button></div>
+        <div class="fadd"><input type="text" id="fpIn" placeholder="Add an item, e.g. Idli" maxlength="60"><button type="button" class="qb2" id="fpAdd">Add</button><button type="button" class="fv" id="fpVeg" aria-label="Veg or non-veg">🟢</button></div>
         <p class="muted" id="fpSum" style="margin:0 2px 6px"></p>
         <div id="fpList"></div>
         <div class="fin"><h3>Final menu</h3><div id="fpFinal"></div></div>
@@ -1436,18 +1437,21 @@
       const ws = document.getElementById('fpWho'), cur = ws.value;
       ws.innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('') + '<option value="caterer">Caterer</option>';
       if (cur && [...ws.options].some(o => o.value === cur)) ws.value = cur;
-      const T = document.getElementById('fpTabs'); T.innerHTML = '';
-      L.forEach(c => { const n = items.filter(k => menu[k].cat === c.id).length, b = document.createElement('button'); b.type = 'button'; b.className = c.id === planCat ? 'on' : ''; b.textContent = c.e + ' ' + c.name + ' (' + n + ')'; b.onclick = () => { planCat = c.id; renderPlan(); }; T.appendChild(b); });
+      document.getElementById('fpMeal').innerHTML = L.map(c => `<option value="${esc(c.id)}"${c.id === planCat ? ' selected' : ''}>${esc(c.e + ' ' + c.name)} (${items.filter(k => menu[k].cat === c.id).length})</option>`).join('');
       const rows = items.filter(k => menu[k].cat === planCat).sort((a, b) => Object.keys(menu[b].by || {}).length - Object.keys(menu[a].by || {}).length);
       document.getElementById('fpSum').innerText = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} requested · ${rows.filter(k => menu[k].ok).length} confirmed` : '';
       const Lh = document.getElementById('fpList'); Lh.innerHTML = rows.length ? '' : '<div class="empty">Nothing added for this meal yet.</div>';
       rows.forEach(k => { const d = menu[k], by = Object.keys(d.by || {}), r = document.createElement('div'); r.className = 'fit';
         r.innerHTML = `<div class="fm"><div class="n"><i class="dot${d.veg === false ? ' nv' : ''}"></i>${esc(d.name)}</div><div class="w">${esc(by.map(whoName).filter(Boolean).join(', '))}</div></div><span class="ct">${by.length}</span>${can ? `<label class="ck"><input type="checkbox" data-a="ok" data-k="${esc(k)}"${d.ok ? ' checked' : ''}>Confirm</label><button class="x" data-a="rm" data-k="${esc(k)}" aria-label="Remove">✕</button>` : (d.ok ? '<span class="ct">✓</span>' : '')}`;
         Lh.appendChild(r); });
-      let f = '', n = 0;
-      L.forEach(c => { const cs = items.filter(k => menu[k].cat === c.id && menu[k].ok); n += cs.length; if (cs.length) f += `<div class="ml"><b>${esc(c.e + ' ' + c.name)}:</b> ${cs.map(k => esc(menu[k].name) + ' (' + Object.keys(menu[k].by || {}).length + ')').join(', ')}</div>`; });
+      let f = '', n = 0; const reqs = {};
+      L.forEach(c => {
+        const cs = items.filter(k => menu[k].cat === c.id).sort((a, b) => Object.keys(menu[b].by || {}).length - Object.keys(menu[a].by || {}).length); n += cs.length;
+        cs.forEach(k => Object.keys(menu[k].by || {}).forEach(w => { if (w !== 'caterer') reqs[w] = 1; }));
+        f += `<div class="ml"><b>${esc(c.e + ' ' + c.name)}</b> <span class="muted">(${cs.length})</span>: ${cs.length ? cs.map(k => esc(menu[k].name) + ' (' + Object.keys(menu[k].by || {}).length + ')' + (menu[k].ok ? ' ✓' : '')).join(', ') : '–'}</div>`;
+      });
       const hn = groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host';
-      document.getElementById('fpFinal').innerHTML = (f || '<div class="muted">Nothing confirmed yet.</div>') + (n ? `<div class="sum">${n} item${n === 1 ? '' : 's'} · ${fm === 'host' ? 'arranged by ' + esc(hn) : 'provided by the caterer'}</div>` : '');
+      document.getElementById('fpFinal').innerHTML = f + `<div class="sum">${n} item${n === 1 ? '' : 's'} · ${Object.keys(reqs).length} of ${mem.length} members added items · (n) = members who asked · ✓ = confirmed${fm === 'host' ? ' · arranged by ' + esc(hn) : ' · caterer'}</div>`;
     }
     const planAdd = () => {
       const inp = document.getElementById('fpIn'), v = inp.value.trim(); if (!v) return inp.focus();
@@ -1455,6 +1459,7 @@
       const ex = Object.keys(menu).find(k => menu[k].cat === planCat && String(menu[k].name).toLowerCase() === v.toLowerCase()); inp.value = '';
       (ex ? update(gref(`menu/${ex}/by`), { [who]: true }) : push(gref('menu'), { name: v, cat: planCat, veg: planVeg !== '0', by: { [who]: true }, ok: false, createdAt: new Date().toISOString() })).catch(fail); inp.focus();
     };
+    document.getElementById('fpMeal').addEventListener('change', (e) => { planCat = e.target.value; renderPlan(); });
     document.getElementById('fpAdd').addEventListener('click', planAdd);
     document.getElementById('fpIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); planAdd(); } });
     document.getElementById('fpVeg').addEventListener('click', (e) => { planVeg = planVeg === '1' ? '0' : '1'; e.currentTarget.textContent = planVeg === '1' ? '🟢' : '🔴'; });
