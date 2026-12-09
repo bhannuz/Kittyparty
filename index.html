@@ -184,6 +184,12 @@
     #mmRsvp button{padding:8px 9px;font-size:12.5px}
     .fam{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:center}.fam b{font-size:12px;color:var(--soft);text-align:center}.fam span{font-weight:700;font-size:14px}
     #payments-tbody{display:block}
+    #view-payments>summary{padding:8px 12px!important}#view-payments[open]{padding-bottom:6px!important}
+    #view-payments>*:not(summary){margin-left:6px!important;margin-right:6px!important}
+    #view-payments .card{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+    #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
+    #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
+    .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
     .mtot{margin-top:10px;border:1.5px solid var(--pri);border-radius:12px;background:var(--pri-soft);padding:8px 10px}
     .mtot .mh{font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--soft);margin-bottom:6px}
     .mtot .mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
@@ -351,12 +357,7 @@
     <!-- FOOD -->
     <section id="view-food" class="pane">
       <div id="cateringBox" class="card" style="display:none"></div>
-      <div class="stats">
-        <div class="card stat"><div class="n" id="food-n">0</div><div class="l">dishes</div></div>
-        <div class="card stat"><div class="n" id="food-fam">0</div><div class="l">families bringing</div></div>
-        <div class="card stat"><div class="n" id="food-yet">0</div><div class="l">yet to choose</div></div>
-      </div>
-      <p class="muted" id="food-yet-names" style="margin:0 2px 10px"></p>
+      <div hidden><span id="food-n"></span><span id="food-fam"></span><span id="food-yet"></span><span id="food-yet-names"></span></div>
       <div id="food-meals"></div>
       <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div>
     </section>
@@ -746,8 +747,8 @@
           body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
         if (!keep.length) body = '<tr><td colspan="6" class="empty">No members match these filters.</td></tr>';
-        const tot = keep.length ? `<div class="mtot"><div class="mh">TOTALS</div><div class="mg"><div><small>Members</small><b>${keep.length}</b></div><div><small>Joining</small><b>${sJ} / ${keep.length}</b></div><div><small>Paid</small><b>₹${sA.toLocaleString('en-IN')}</b></div><div><small>Split</small><b>${inr(share * keep.length)}</b></div><div><small>👩/👨/🧒</small><b>${sL}/${sG}/${sK}</b></div><div><small>🟢/🔴</small><b>${sV}/${sN}</b></div></div></div>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody></table></div>${tot}<div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td>${sJ}/${keep.length}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
@@ -1295,7 +1296,7 @@
       const c = (tr) => [...tr.cells].map(x => x.innerText.replace('✏️', '').replace(/\s+/g, ' ').trim());
       let t = `*${(parties[PID] || {}).name || 'Meet Treat'}* – members summary\n(Name · Paid · Split · Joining · 👩/👨/🧒 · 🟢/🔴)\n\n`;
       rows.forEach(tr => { const d = c(tr); t += d.join(' · ') + '\n'; });
-      const f = document.querySelector('#payments-tbody .mtot'); if (f) t += '\n*Totals* – ' + [...f.querySelectorAll('.mg > div')].map(d => d.innerText.replace(/\s*\n\s*/, ': ')).join(' · ');
+      const f = document.querySelector('#payments-tbody tfoot tr'); if (f) t += '\n*Total* – ' + c(f).slice(1).join(' · ');
       if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
     });
     (() => {
