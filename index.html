@@ -373,8 +373,10 @@
         <div class="frow" id="fpHostRow"><label for="fpHost">Food host</label><select id="fpHost"></select></div>
         <div class="frow"><label for="fpMeal">Meal</label><select id="fpMeal"></select></div>
                 <div class="fadd"><input type="text" id="fpIn" placeholder="Add an item, e.g. Idli" maxlength="60"><button type="button" class="qb2" id="fpAdd">Add</button><button type="button" class="fv" id="fpVeg" aria-label="Veg or non-veg">🟢</button></div>
-        <p class="muted" id="fpSum" style="margin:0 2px 6px"></p>
-        <div id="fpList"></div>
+        <details class="acc" id="fpItems"><summary>🧾 Items <span class="muted" id="fpCnt" style="margin-left:6px"></span></summary>
+          <p class="muted" id="fpSum" style="margin:0 2px 6px"></p>
+          <div id="fpList"></div>
+        </details>
         <div class="fin"><h3>Final menu</h3><div class="sum" id="fpHead" style="margin:0 0 6px"></div><div id="fpFinal"></div></div>
       </div>
       <div id="foodPotluck"><div hidden><span id="food-n"></span><span id="food-fam"></span><span id="food-yet"></span><span id="food-yet-names"></span></div>
@@ -1467,6 +1469,7 @@
       document.getElementById('fpMeal').innerHTML = L.map(c => `<option value="${esc(c.id)}"${c.id === planCat ? ' selected' : ''}>${esc(c.e + ' ' + c.name)} (${items.filter(k => menu[k].cat === c.id).length})</option>`).join('');
       const rows = items.filter(k => menu[k].cat === planCat).sort((a, b) => String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')));
       document.getElementById('fpSum').innerText = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter(k => menu[k].ok).length} confirmed` : '';
+      document.getElementById('fpCnt').innerText = rows.length ? '(' + rows.length + ')' : '';
       const Lh = document.getElementById('fpList'); Lh.innerHTML = rows.length ? '' : '<div class="empty">Nothing added for this meal yet.</div>';
       rows.forEach(k => { const d = menu[k], r = document.createElement('div'); r.className = 'fit';
         if (k === editK) r.innerHTML = `<input id="fpEdit" type="text" value="${esc(d.name)}" maxlength="60" style="flex:1;min-width:0;padding:7px 9px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600"><button class="fv" data-a="evg" data-k="${esc(k)}" aria-label="Veg or non-veg">${editVeg ? '🟢' : '🔴'}</button><button class="qb2" data-a="esave" data-k="${esc(k)}">Save</button><button class="x" data-a="ecancel" aria-label="Cancel">✕</button>`;
