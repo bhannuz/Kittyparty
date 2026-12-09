@@ -190,6 +190,7 @@
     #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
     #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
     .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
+    .fit .fv{flex:none;width:34px;height:34px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;padding:0;font-size:15px}.fit .qb2{flex:none;height:34px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:13px;padding:0 12px;cursor:pointer}
     .fin .muted{font-size:12px;font-weight:700}
     .fseg select{width:100%;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
     .fseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.fseg label{flex:1 1 28%;display:flex;align-items:center;gap:6px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.fseg label.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}.fseg input{margin:0}
@@ -370,11 +371,10 @@
       <div id="foodPlan" style="display:none">
         <div class="frow" id="fpHostRow"><label for="fpHost">Food host</label><select id="fpHost"></select></div>
         <div class="frow"><label for="fpMeal">Meal</label><select id="fpMeal"></select></div>
-        <div class="frow"><label for="fpWho">Adding as</label><select id="fpWho"></select></div>
-        <div class="fadd"><input type="text" id="fpIn" placeholder="Add an item, e.g. Idli" maxlength="60"><button type="button" class="qb2" id="fpAdd">Add</button><button type="button" class="fv" id="fpVeg" aria-label="Veg or non-veg">🟢</button></div>
+                <div class="fadd"><input type="text" id="fpIn" placeholder="Add an item, e.g. Idli" maxlength="60"><button type="button" class="qb2" id="fpAdd">Add</button><button type="button" class="fv" id="fpVeg" aria-label="Veg or non-veg">🟢</button></div>
         <p class="muted" id="fpSum" style="margin:0 2px 6px"></p>
         <div id="fpList"></div>
-        <div class="fin"><h3>Final menu</h3><div id="fpFinal"></div></div>
+        <div class="fin"><h3>Final menu</h3><div class="sum" id="fpHead" style="margin:0 0 6px"></div><div id="fpFinal"></div></div>
       </div>
       <div id="foodPotluck"><div hidden><span id="food-n"></span><span id="food-fam"></span><span id="food-yet"></span><span id="food-yet-names"></span></div>
       <div id="food-meals"></div>
@@ -1434,37 +1434,41 @@
       if (!L.some(c => c.id === planCat)) planCat = L[0].id;
       document.getElementById('fpHostRow').style.display = fm === 'host' ? '' : 'none';
       const hs = document.getElementById('fpHost'); hs.innerHTML = '<option value="">Not chosen yet</option>' + mem.map(k => `<option value="${esc(k)}"${k === p.foodHost ? ' selected' : ''}>${esc(groupMembers[k].name)}</option>`).join(''); hs.disabled = !can;
-      const ws = document.getElementById('fpWho'), cur = ws.value;
-      ws.innerHTML = mem.map(k => `<option value="${esc(k)}">${esc(groupMembers[k].name)}</option>`).join('') + '<option value="caterer">Caterer</option>';
-      if (cur && [...ws.options].some(o => o.value === cur)) ws.value = cur;
       document.getElementById('fpMeal').innerHTML = L.map(c => `<option value="${esc(c.id)}"${c.id === planCat ? ' selected' : ''}>${esc(c.e + ' ' + c.name)} (${items.filter(k => menu[k].cat === c.id).length})</option>`).join('');
-      const rows = items.filter(k => menu[k].cat === planCat).sort((a, b) => Object.keys(menu[b].by || {}).length - Object.keys(menu[a].by || {}).length);
-      document.getElementById('fpSum').innerText = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} requested · ${rows.filter(k => menu[k].ok).length} confirmed` : '';
+      const rows = items.filter(k => menu[k].cat === planCat).sort((a, b) => String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')));
+      document.getElementById('fpSum').innerText = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter(k => menu[k].ok).length} confirmed` : '';
       const Lh = document.getElementById('fpList'); Lh.innerHTML = rows.length ? '' : '<div class="empty">Nothing added for this meal yet.</div>';
-      rows.forEach(k => { const d = menu[k], by = Object.keys(d.by || {}), r = document.createElement('div'); r.className = 'fit';
-        r.innerHTML = `<div class="fm"><div class="n"><i class="dot${d.veg === false ? ' nv' : ''}"></i>${esc(d.name)}</div><div class="w">${esc(by.map(whoName).filter(Boolean).join(', '))}</div></div><span class="ct">${by.length}</span>${can ? `<label class="ck"><input type="checkbox" data-a="ok" data-k="${esc(k)}"${d.ok ? ' checked' : ''}>Confirm</label><button class="x" data-a="rm" data-k="${esc(k)}" aria-label="Remove">✕</button>` : (d.ok ? '<span class="ct">✓</span>' : '')}`;
+      rows.forEach(k => { const d = menu[k], r = document.createElement('div'); r.className = 'fit';
+        if (k === editK) r.innerHTML = `<input id="fpEdit" type="text" value="${esc(d.name)}" maxlength="60" style="flex:1;min-width:0;padding:7px 9px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600"><button class="fv" data-a="evg" data-k="${esc(k)}" aria-label="Veg or non-veg">${editVeg ? '🟢' : '🔴'}</button><button class="qb2" data-a="esave" data-k="${esc(k)}">Save</button><button class="x" data-a="ecancel" aria-label="Cancel">✕</button>`;
+        else r.innerHTML = `<div class="fm"><div class="n"><i class="dot${d.veg === false ? ' nv' : ''}"></i>${esc(d.name)}</div></div><button class="x" data-a="edit" data-k="${esc(k)}" aria-label="Edit item">✏️</button>${can ? `<label class="ck"><input type="checkbox" data-a="ok" data-k="${esc(k)}"${d.ok ? ' checked' : ''}>Confirm</label><button class="x" data-a="rm" data-k="${esc(k)}" aria-label="Remove">✕</button>` : (d.ok ? '<span class="ct">✓</span>' : '')}`;
         Lh.appendChild(r); });
-      let f = '', n = 0; const reqs = {};
-      L.forEach(c => {
-        const cs = items.filter(k => menu[k].cat === c.id).sort((a, b) => Object.keys(menu[b].by || {}).length - Object.keys(menu[a].by || {}).length); n += cs.length;
-        cs.forEach(k => Object.keys(menu[k].by || {}).forEach(w => { if (w !== 'caterer') reqs[w] = 1; }));
-        f += `<div class="ml"><b>${esc(c.e + ' ' + c.name)}</b> <span class="muted">(${cs.length})</span>: ${cs.length ? cs.map(k => esc(menu[k].name) + ' (' + Object.keys(menu[k].by || {}).length + ')' + (menu[k].ok ? ' ✓' : '')).join(', ') : '–'}</div>`;
-      });
+      let gl = 0, gg = 0, gk = 0, vg = 0, nv = 0;
+      mem.forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); gl += x.l.t; gg += x.g.t; gk += x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; });
       const hn = groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host';
-      document.getElementById('fpFinal').innerHTML = f + `<div class="sum">${n} item${n === 1 ? '' : 's'} · ${Object.keys(reqs).length} of ${mem.length} members added items · (n) = members who asked · ✓ = confirmed${fm === 'host' ? ' · arranged by ' + esc(hn) : ' · caterer'}</div>`;
+      document.getElementById('fpHead').innerHTML = `👩/👨/🧒 <b>${gl}/${gg}/${gk}</b> · ${gl + gg + gk} guests · 🟢/🔴 <b>${vg}/${nv}</b>${fm === 'host' ? ' · arranged by ' + esc(hn) : ''}`;
+      document.getElementById('fpFinal').innerHTML = L.map(c => { const cs = items.filter(k => menu[k].cat === c.id).sort((a, b) => String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')));
+        return `<div class="ml"><b>${esc(c.e + ' ' + c.name)}</b>: ${cs.length ? cs.map(k => esc(menu[k].name) + (menu[k].ok ? ' ✓' : '')).join(', ') : '–'}</div>`; }).join('');
     }
+    let editK = null, editVeg = true;
     const planAdd = () => {
       const inp = document.getElementById('fpIn'), v = inp.value.trim(); if (!v) return inp.focus();
-      const who = document.getElementById('fpWho').value; if (!who) return alert('Choose who is adding.');
-      const ex = Object.keys(menu).find(k => menu[k].cat === planCat && String(menu[k].name).toLowerCase() === v.toLowerCase()); inp.value = '';
-      (ex ? update(gref(`menu/${ex}/by`), { [who]: true }) : push(gref('menu'), { name: v, cat: planCat, veg: planVeg !== '0', by: { [who]: true }, ok: false, createdAt: new Date().toISOString() })).catch(fail); inp.focus();
+      const ex = Object.keys(menu).find(k => menu[k].cat === planCat && String(menu[k].name).toLowerCase() === v.toLowerCase());
+      if (ex) { inp.value = ''; return alert('Already in the list.'); }
+      inp.value = ''; push(gref('menu'), { name: v, cat: planCat, veg: planVeg !== '0', ok: false, createdAt: new Date().toISOString() }).catch(fail); inp.focus();
     };
     document.getElementById('fpMeal').addEventListener('change', (e) => { planCat = e.target.value; renderPlan(); });
     document.getElementById('fpAdd').addEventListener('click', planAdd);
     document.getElementById('fpIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); planAdd(); } });
     document.getElementById('fpVeg').addEventListener('click', (e) => { planVeg = planVeg === '1' ? '0' : '1'; e.currentTarget.textContent = planVeg === '1' ? '🟢' : '🔴'; });
     document.getElementById('fpHost').addEventListener('change', (e) => update(ref(db, `parties/${PID}`), { foodHost: e.target.value }).catch(fail));
-    document.getElementById('fpList').addEventListener('click', (e) => { const b = e.target.closest('[data-a="rm"]'); if (b && menu[b.dataset.k] && confirm(`Remove “${menu[b.dataset.k].name}”?`)) remove(gref(`menu/${b.dataset.k}`)).catch(fail); });
+    document.getElementById('fpList').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, k = b.dataset.k;
+      if (a === 'rm') { if (menu[k] && confirm(`Remove “${menu[k].name}”?`)) remove(gref(`menu/${k}`)).catch(fail); }
+      else if (a === 'edit') { editK = k; editVeg = menu[k].veg !== false; renderPlan(); const i = document.getElementById('fpEdit'); if (i) i.focus(); }
+      else if (a === 'ecancel') { editK = null; renderPlan(); }
+      else if (a === 'evg') { editVeg = !editVeg; b.textContent = editVeg ? '🟢' : '🔴'; }
+      else if (a === 'esave') { const v = document.getElementById('fpEdit').value.trim(); if (!v) return; update(gref(`menu/${k}`), { name: v, veg: editVeg }).then(() => { editK = null; renderPlan(); }).catch(fail); }
+    });
     document.getElementById('fpList').addEventListener('change', (e) => { const c = e.target.closest('input[data-a="ok"]'); if (c) update(gref(`menu/${c.dataset.k}`), { ok: c.checked }).catch(fail); });
     function pickOn(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
     ['mmRsvp'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
