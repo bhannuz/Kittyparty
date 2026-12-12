@@ -208,6 +208,8 @@
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
     .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.mtabs button.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
     .fadd{display:flex;gap:6px;margin-bottom:8px}.fadd input{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}.fadd .fv{flex:none;width:38px;height:38px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-size:16px;cursor:pointer;padding:0}.fadd .qb2{flex:none;height:38px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:13px;padding:0 14px;cursor:pointer}
+    .fit,#food-meals .dish{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fit input{-webkit-user-select:text;user-select:text}
+    .lift{box-shadow:0 6px 16px rgba(0,0,0,.28)!important;transform:scale(1.02);position:relative;z-index:5;background:var(--pri-soft)!important;border-color:var(--pri)!important}
     .fit{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px}.fit .fm{flex:1;min-width:0}.fit .n{font-size:14px;font-weight:800;overflow-wrap:anywhere}.fit .w{font-size:12px;color:var(--soft);font-weight:600}
     .fit .ct{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri)}.fit .ck{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--soft);font-weight:700;cursor:pointer}.fit .ck input{margin:0}.fit .x{border:0;background:none;color:var(--soft);font-size:14px;padding:6px;cursor:pointer}
     .fin{background:var(--card);border:1.5px solid var(--pri);border-radius:12px;padding:10px;margin-top:10px}.fin h3{font-size:15px;margin:0 0 6px}.fin .ml{font-size:13px;margin:4px 0;font-weight:600}.fin .ml b{font-weight:800}.fin .sum{font-size:12px;color:var(--soft);font-weight:700;margin-top:6px}
@@ -1377,7 +1379,7 @@
     const catName = (d) => { const c = catList().find(x => x.id === (d && d.cat)); return c ? c.e + ' ' + c.name : '🍽️ Other'; };
     const guessEmoji = (n) => { n = n.toLowerCase(); return /break|morning/.test(n) ? '🌅' : /lunch/.test(n) ? '🍛' : /dinner|supper/.test(n) ? '🌙' : /snack|starter/.test(n) ? '🍿' : /tea|coffee/.test(n) ? '☕' : /sweet|dessert/.test(n) ? '🍰' : /drink|juice|beverage/.test(n) ? '🥤' : /kid/.test(n) ? '🧒' : '🍽️'; };
     const saveCats = (list) => set(gref('food_cats'), Object.fromEntries(list.map((c, i) => [c.id, { name: c.name, e: c.e, o: i }]))).catch(fail);
-    const sortedDishes = () => Object.keys(dishes).sort((a, b) => String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
+    const sortedDishes = () => Object.keys(dishes).sort((a, b) => ((dishes[a].order ?? 1e9) - (dishes[b].order ?? 1e9)) || String(dishes[a].createdAt || '').localeCompare(String(dishes[b].createdAt || '')));
     function renderFood() {
       const ids = sortedDishes(), mem = Object.keys(groupMembers), fams = {}, can = document.body.classList.contains('edit');
       ids.forEach(k => { if (groupMembers[dishes[k].family]) fams[dishes[k].family] = 1; });
@@ -1397,7 +1399,7 @@
         el.dataset.m = g.id; if (foodOpen[g.id]) el.open = true;
         const row = (k) => { const d = dishes[k], fm = groupMembers[d.family] ? groupMembers[d.family].name : '';
           const who = `${can ? `<button class="who${fm ? '' : ' un'}" data-k="${esc(k)}" data-a="who">${esc(fm || 'Not decided')}</button>` : `<span class="who${fm ? '' : ' un'}">${esc(fm || 'Not decided')}</span>`}`;
-          return `<div class="dish"><b${can ? ` data-a="edit" data-k="${esc(k)}" title="Tap to edit"` : ''}><i class="dot${d.veg ? '' : ' nv'}"></i>${esc(d.name)}${(d.serves || d.note) ? `<small>${d.serves ? 'serves ' + d.serves : ''}${d.serves && d.note ? ' · ' : ''}${esc(d.note || '')}</small>` : ''}</b>${who}${can ? `<button class="x" data-a="del" data-k="${esc(k)}" aria-label="Remove ${esc(d.name)}">✕</button>` : ''}</div>`; };
+          return `<div class="dish" data-id="${esc(k)}"><b${can ? ` data-a="edit" data-k="${esc(k)}" title="Tap to edit"` : ''}><i class="dot${d.veg ? '' : ' nv'}"></i>${esc(d.name)}${(d.serves || d.note) ? `<small>${d.serves ? 'serves ' + d.serves : ''}${d.serves && d.note ? ' · ' : ''}${esc(d.note || '')}</small>` : ''}</b>${who}${can ? `<button class="x" data-a="del" data-k="${esc(k)}" aria-label="Remove ${esc(d.name)}">✕</button>` : ''}</div>`; };
         const qa = (can && g.real) ? `<div class="qa"><button type="button" class="qv" data-a="qveg" data-v="1" aria-label="Veg or non-veg">🟢</button><input type="text" data-c="${esc(g.id)}" placeholder="Add a dish to ${esc(g.name)}…" maxlength="60" aria-label="Add a dish to ${esc(g.name)}"><button type="button" class="qb" data-a="qadd" data-c="${esc(g.id)}">Add</button></div><div class="mf"><button data-a="ren" data-c="${esc(g.id)}">✏️ Rename</button><button data-a="delm" data-c="${esc(g.id)}">🗑️ Delete meal</button></div>` : '';
         el.innerHTML = `<summary><span>${esc(g.label)}</span><span class="cnt">${g.items.length} dish${g.items.length === 1 ? '' : 'es'}</span>${open ? `<span class="warn">${open} open</span>` : ''}</summary><div class="in">${g.items.map(row).join('') || '<div class="muted" style="padding:6px 0">No dishes yet.</div>'}${qa}</div>`;
         el.addEventListener('toggle', () => { foodOpen[g.id] = el.open; });
@@ -1457,10 +1459,10 @@
     window.shareFood = () => {
       const fm = foodMode(), h = headcount(), L = catList(), p = parties[PID] || {}; let body = '';
       if (fm === 'potluck') {
-        const ids = Object.keys(dishes); if (!ids.length) return alert('Nothing to share yet.');
+        const ids = sortedDishes(); if (!ids.length) return alert('Nothing to share yet.');
         body = L.map(c => { const cs = ids.filter(k => dishes[k].cat === c.id); return cs.length ? `${c.e} *${c.name}*\n` + cs.map(k => `${dishes[k].veg ? '🟢' : '🔴'} ${dishes[k].name} – ${groupMembers[dishes[k].family] ? groupMembers[dishes[k].family].name : 'not decided'}`).join('\n') : ''; }).filter(Boolean).join('\n\n');
       } else {
-        const ids = Object.keys(menu); if (!ids.length) return alert('Nothing to share yet.');
+        const ids = Object.keys(menu).sort(menuCmp); if (!ids.length) return alert('Nothing to share yet.');
         body = L.map(c => { const cs = ids.filter(k => menu[k].cat === c.id); return cs.length ? `${c.e} *${c.name}*\n` + cs.map(k => `${menu[k].veg === false ? '🔴' : '🟢'} ${menu[k].name}${menu[k].ok ? ' ✓' : ''}`).join('\n') : ''; }).filter(Boolean).join('\n\n') + '\n\n✓ confirmed';
       }
       const by = fm === 'host' ? '\nArranged by ' + (groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host') : (fm === 'catering' ? '\nCatering' : '');
@@ -1468,6 +1470,7 @@
     };
     // ---- Host / catering menu plan ----
     let menu = {}, planCat = null, planVeg = '1';
+    function menuCmp(a, b) { return ((menu[a].order ?? 1e9) - (menu[b].order ?? 1e9)) || String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')); }
     onValue(gref('menu'), (sn) => { menu = sn.val() || {}; renderPlan(); });
     onValue(gref('food_cats'), () => renderPlan());
     const whoName = (k) => k === 'caterer' ? 'Caterer' : (groupMembers[k] ? groupMembers[k].name : '');
@@ -1489,11 +1492,11 @@
       document.getElementById('fpHostRow').style.display = fm === 'host' ? '' : 'none';
       const hs = document.getElementById('fpHost'); hs.innerHTML = '<option value="">Not chosen yet</option>' + mem.map(k => `<option value="${esc(k)}"${k === p.foodHost ? ' selected' : ''}>${esc(groupMembers[k].name)}</option>`).join(''); hs.disabled = !can;
       document.getElementById('fpMeal').innerHTML = L.map(c => `<option value="${esc(c.id)}"${c.id === planCat ? ' selected' : ''}>${esc(c.e + ' ' + c.name)} (${items.filter(k => menu[k].cat === c.id).length})</option>`).join('');
-      const rows = items.filter(k => menu[k].cat === planCat).sort((a, b) => String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')));
+      const rows = items.filter(k => menu[k].cat === planCat).sort(menuCmp);
       document.getElementById('fpSum').innerText = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} · ${rows.filter(k => menu[k].ok).length} confirmed` : '';
       document.getElementById('fpCnt').innerText = rows.length ? '(' + rows.length + ')' : '';
       const Lh = document.getElementById('fpList'); Lh.innerHTML = rows.length ? '' : '<div class="empty">Nothing added for this meal yet.</div>';
-      rows.forEach(k => { const d = menu[k], r = document.createElement('div'); r.className = 'fit';
+      rows.forEach(k => { const d = menu[k], r = document.createElement('div'); r.className = 'fit'; r.dataset.k = k;
         if (k === editK) r.innerHTML = `<input id="fpEdit" type="text" value="${esc(d.name)}" maxlength="60" style="flex:1;min-width:0;padding:7px 9px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600"><button class="fv" data-a="evg" data-k="${esc(k)}" aria-label="Veg or non-veg">${editVeg ? '🟢' : '🔴'}</button><button class="qb2" data-a="esave" data-k="${esc(k)}">Save</button><button class="x" data-a="ecancel" aria-label="Cancel">✕</button>`;
         else r.innerHTML = `<div class="fm"><div class="n"><i class="dot${d.veg === false ? ' nv' : ''}"></i>${esc(d.name)}</div></div><button class="x" data-a="edit" data-k="${esc(k)}" aria-label="Edit item">✏️</button>${can ? `<label class="ck"><input type="checkbox" data-a="ok" data-k="${esc(k)}"${d.ok ? ' checked' : ''}>Confirm</label><button class="x" data-a="rm" data-k="${esc(k)}" aria-label="Remove">✕</button>` : (d.ok ? '<span class="ct">✓</span>' : '')}`;
         Lh.appendChild(r); });
@@ -1501,7 +1504,7 @@
       mem.forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); gl += x.l.t; gg += x.g.t; gk += x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; });
       const hn = groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host';
       document.getElementById('fpHead').innerHTML = `👩/👨/🧒 <b>${gl}/${gg}/${gk}</b> · ${gl + gg + gk} guests · 🟢/🔴 <b>${vg}/${nv}</b>${fm === 'host' ? ' · arranged by ' + esc(hn) : ''}`;
-      document.getElementById('fpFinal').innerHTML = L.map(c => { const cs = items.filter(k => menu[k].cat === c.id).sort((a, b) => String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')));
+      document.getElementById('fpFinal').innerHTML = L.map(c => { const cs = items.filter(k => menu[k].cat === c.id).sort(menuCmp);
         return `<div class="ml"><b>${esc(c.e + ' ' + c.name)}</b>: ${cs.length ? cs.map(k => esc(menu[k].name) + (menu[k].ok ? ' ✓' : '')).join(', ') : '–'}</div>`; }).join('');
     }
     let editK = null, editVeg = true;
@@ -1525,6 +1528,26 @@
       else if (a === 'esave') { const v = document.getElementById('fpEdit').value.trim(); if (!v) return; update(gref(`menu/${k}`), { name: v, veg: editVeg }).then(() => { editK = null; renderPlan(); }).catch(fail); }
     });
     document.getElementById('fpList').addEventListener('change', (e) => { const c = e.target.closest('input[data-a="ok"]'); if (c) update(gref(`menu/${c.dataset.k}`), { ok: c.checked }).catch(fail); });
+    // ---- Hold a row to reorder ----
+    function holdReorder(box, rowSel, idAttr, onDrop) {
+      let tm = null, row = null, on = false, sy = 0, block = 0;
+      const sibs = () => [...row.parentNode.querySelectorAll(':scope > ' + rowSel)];
+      const start = (t, y) => { if (!document.body.classList.contains('edit')) return; const r = t.closest && t.closest(rowSel); if (!r || t.closest('button,input,select,textarea,a,summary') || r.querySelector('input[type=text]')) return;
+        row = r; sy = y; on = false; clearTimeout(tm); tm = setTimeout(() => { on = true; row.classList.add('lift'); if (navigator.vibrate) navigator.vibrate(15); }, 380); };
+      const move = (y) => { if (!row) return; if (!row.parentNode) { row = null; return; } if (!on) { if (Math.abs(y - sy) > 8) { clearTimeout(tm); row = null; } return; }
+        const list = sibs(); for (const el of list) { if (el === row) continue; const b = el.getBoundingClientRect(); if (y > b.top && y < b.bottom) { row.parentNode.insertBefore(row, list.indexOf(row) < list.indexOf(el) ? el.nextSibling : el); break; } } };
+      const end = () => { clearTimeout(tm); if (row && on && row.parentNode) { block = Date.now() + 400; row.classList.remove('lift'); onDrop(sibs().map(x => x.dataset[idAttr])); } else if (row) row.classList.remove('lift'); row = null; on = false; };
+      box.addEventListener('touchstart', (e) => start(e.target, e.touches[0].clientY), { passive: true });
+      box.addEventListener('touchmove', (e) => { if (on) e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
+      box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+      box.addEventListener('mousedown', (e) => { if (e.button === 0) start(e.target, e.clientY); });
+      document.addEventListener('mousemove', (e) => { if (row) move(e.clientY); });
+      document.addEventListener('mouseup', end);
+      box.addEventListener('click', (e) => { if (Date.now() < block) { e.stopPropagation(); e.preventDefault(); } }, true);
+      box.addEventListener('contextmenu', (e) => { if (row) e.preventDefault(); });
+    }
+    holdReorder(document.getElementById('fpList'), '.fit', 'k', (ids) => update(gref('menu'), Object.fromEntries(ids.map((k, i) => [k + '/order', i]))).catch(fail));
+    holdReorder(document.getElementById('food-meals'), '.dish', 'id', (ids) => update(gref('dishes'), Object.fromEntries(ids.map((k, i) => [k + '/order', i]))).catch(fail));
     function pickOn(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v))); }
     ['mmRsvp'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') pickOn(id, e.target.dataset.v); }));
     function radioList(name, sel) {
