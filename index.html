@@ -208,6 +208,13 @@
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
     .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.mtabs button.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
     .fadd{display:flex;gap:6px;margin-bottom:8px}.fadd input{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}.fadd .fv{flex:none;width:38px;height:38px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;font-size:16px;cursor:pointer;padding:0}.fadd .qb2{flex:none;height:38px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:13px;padding:0 14px;cursor:pointer}
+    .sumhd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.sumhd b{font-size:17px}.sumhd .tbtn{padding:5px 12px;font-size:13px}
+    .sc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:8px}
+    .sc .t{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;margin-bottom:6px}.sc .t small{font-weight:600;color:var(--soft);font-size:11px}
+    .sk3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sk{background:var(--bg);border-radius:8px;padding:6px 3px;text-align:center}.sk b{display:block;font-size:15px}.sk small{font-size:11px;color:var(--soft);font-weight:700}
+    .sr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.sr span:first-child{color:var(--soft);flex:none}.sr span:last-child{text-align:right;font-weight:700}
+    .pgb{height:8px;border-radius:999px;background:var(--bg);overflow:hidden;margin:4px 0 6px}.pgb i{display:block;height:100%;background:var(--pri);border-radius:999px}
+    .sc .ln{font-size:12px;color:var(--soft);margin:3px 0;font-weight:600}.sc .ln b{color:var(--ink)}
     .fit,#food-meals .dish{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fit input{-webkit-user-select:text;user-select:text}
     .lift{box-shadow:0 6px 16px rgba(0,0,0,.28)!important;transform:scale(1.02);position:relative;z-index:5;background:var(--pri-soft)!important;border-color:var(--pri)!important}
     .fit{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px}.fit .fm{flex:1;min-width:0}.fit .n{font-size:14px;font-weight:800;overflow-wrap:anywhere}.fit .w{font-size:12px;color:var(--soft);font-weight:600}
@@ -334,6 +341,7 @@
       <button id="tab-btn-members" class="on" onclick="window.switchTab('members')">👥 Members</button>
       <button id="tab-btn-expenses" onclick="window.switchTab('expenses')">💸 Expenses</button>
       <button id="tab-btn-food" onclick="window.switchTab('food')">🍽️ Food</button>
+      <button id="tab-btn-summary" onclick="window.switchTab('summary')">📊 Summary</button>
     </div>
 
     <section id="view-parties" class="pane on">
@@ -394,6 +402,12 @@
       <div id="foodPotluck"><div hidden><span id="food-n"></span><span id="food-fam"></span><span id="food-yet"></span><span id="food-yet-names"></span></div>
       <div id="food-meals"></div>
       <div class="acts2"><button class="btn edt" onclick="window.openDishModal()">+ Add a dish</button><button class="btn" id="btnShareFood" style="background:#e3f8ea;color:#128c4a">📲 Share on WhatsApp</button></div></div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="view-summary" class="pane">
+      <div class="sumhd"><b id="sumTitle">Summary</b><button type="button" class="tbtn" id="sumShare">📤 Share all</button></div>
+      <div id="sumBody"></div>
     </section>
 
     <!-- MEMBERS -->
@@ -747,6 +761,7 @@
     let groupMembers = {}, monthPayments = {};
     const mf = { q: '', pay: 'all', join: 'all', food: 'all' };
     function renderPayments() {
+      renderSummary();
       const box = document.getElementById('payments-tbody');
       const etot = Object.values(expenses || {}).reduce((t, e) => t + (parseFloat(e.amount) || 0), 0), nMem = Object.keys(groupMembers).length, share = nMem ? etot / nMem : 0;
       const rows = {};
@@ -1468,6 +1483,45 @@
       const by = fm === 'host' ? '\nArranged by ' + (groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host') : (fm === 'catering' ? '\nCatering' : '');
       waShare(`*${pname()}* 🍽️ ${fm === 'potluck' ? 'Food plan' : 'Final menu'}\n👩/👨/🧒 *${h.l}/${h.g}/${h.k}* · ${h.l + h.g + h.k} guests · 🟢/🔴 *${h.vg}/${h.nv}*${by}\n\n` + body + SIGN);
     };
+    // ---- Summary tab ----
+    function sumInfo() {
+      const p = parties[PID] || {}, mem = Object.keys(groupMembers), n = mem.length, h = headcount();
+      const raw = document.getElementById('display-party-date').dataset.raw || '', loc = document.getElementById('display-party-loc').innerText, host = document.getElementById('display-party-host').innerText;
+      const joining = mem.filter(k => rsvpOf(groupMembers[k]) === 'yes').length;
+      let due = 0, paid = 0, paidN = 0; const pend = [];
+      mem.forEach(k => { const m = groupMembers[k], r = monthPayments[k] || {}, a = parseFloat(r.amount != null ? r.amount : m.amount) || 0; due += a; if (r.status === 'Paid') { paid += a; paidN++; } else pend.push(m.name); });
+      const eids = Object.keys(expenses), total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, back = [], owe = [];
+      mem.forEach(k => { const pd = eids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = pd - share; if (net > 0.005) back.push(groupMembers[k].name + ' ' + inr(net)); else if (net < -0.005) owe.push(groupMembers[k].name + ' ' + inr(-net)); });
+      const fm = foodMode(), L = catList(); let items = 0, done = 0, rows = [];
+      if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; if (groupMembers[dishes[k].family]) done++; return dishes[k].name; })]); }
+      else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return menu[k].name + (menu[k].ok ? ' ✓' : ''); })]); }
+      return { p, mem, n, h, raw, loc, host, joining, due, paid, paidN, pend, eids, total, share, back, owe, fm, rows, items, done };
+    }
+    function renderSummary() {
+      const v = document.getElementById('view-summary'); if (!v || !v.classList.contains('on')) return;
+      const d = sumInfo(), hs = d.host && d.host !== '—', ls = d.loc && d.loc !== '—', fl = { potluck: 'Potluck', host: 'Host arranges', catering: 'Catering' }[d.fm];
+      const hn = d.fm === 'host' ? (groupMembers[d.p.foodHost] ? groupMembers[d.p.foodHost].name : '') : '';
+      document.getElementById('sumTitle').innerText = d.p.name || 'Summary';
+      const pend = d.pend.length > 8 ? d.pend.slice(0, 8).join(', ') + ' +' + (d.pend.length - 8) + ' more' : d.pend.join(', ');
+      document.getElementById('sumBody').innerHTML =
+        `<div class="sc"><div class="t">Party</div><div class="sr"><span>Date</span><span>${d.raw ? esc(fmtDate(d.raw)) : '—'}</span></div><div class="sr"><span>Venue</span><span>${ls ? esc(d.loc) : '—'}</span></div>${hs ? `<div class="sr"><span>Host</span><span>${esc(d.host)}</span></div>` : ''}</div>`
+        + `<div class="sc"><div class="t">Guests <small>${d.joining} of ${d.n} members joining</small></div><div class="sk3"><div class="sk"><b>${d.h.l}/${d.h.g}/${d.h.k}</b><small>👩/👨/🧒</small></div><div class="sk"><b>${d.h.l + d.h.g + d.h.k}</b><small>guests</small></div><div class="sk"><b>${d.h.vg} / ${d.h.nv}</b><small>Veg / Non-veg</small></div></div></div>`
+        + `<div class="sc"><div class="t">Payments <small>${d.paidN} of ${d.n} paid</small></div><div class="sr"><span>Collected</span><span>${inr(d.paid)} of ${inr(d.due)}</span></div><div class="pgb"><i style="width:${d.due ? Math.min(100, Math.round(d.paid / d.due * 100)) : 0}%"></i></div>${d.pend.length ? `<div class="ln">Pending: <b>${esc(pend)}</b></div>` : '<div class="ln"><b>Everyone has paid</b></div>'}</div>`
+        + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk"><b>${inr(d.total)}</b><small>total</small></div><div class="sk"><b>${inr(d.share)}</b><small>each share</small></div><div class="sk"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
+        + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${d.rows.map(r => `<div class="sr"><span>${esc(r[0].e + ' ' + r[0].name)}</span><span>${r[1].length ? esc(r[1].join(', ')) : '–'}</span></div>`).join('')}</div>`;
+    }
+    document.getElementById('sumShare').addEventListener('click', () => {
+      const d = sumInfo(), hs = d.host && d.host !== '—', fl = { potluck: 'Potluck', host: 'Host arranges', catering: 'Catering' }[d.fm];
+      let t = partyHead() + (hs ? '\n🧑‍🍳 Host: ' + d.host : '');
+      t += `\n\n👥 *Guests*\nJoining: ${d.joining} of ${d.n} members · ${d.h.l + d.h.g + d.h.k} guests\n👩/👨/🧒 *${d.h.l}/${d.h.g}/${d.h.k}* · Veg *${d.h.vg}* · Non-veg *${d.h.nv}*`;
+      t += `\n\n💰 *Payments*\nCollected *${inr(d.paid)}* of ${inr(d.due)} (${d.paidN} of ${d.n} paid)` + (d.pend.length ? '\n⏳ Pending: ' + d.pend.join(', ') : '');
+      if (d.eids.length) t += `\n\n🧾 *Expenses*\nTotal *${inr(d.total)}* · each share *${inr(d.share)}*` + (d.back.length ? '\nGets back: ' + d.back.join(', ') : '') + (d.owe.length ? '\nOwes: ' + d.owe.join(', ') : '');
+      if (d.items) t += `\n\n🍽️ *Food* (${fl})\n` + d.rows.filter(r => r[1].length).map(r => r[0].e + ' ' + r[0].name + ': ' + r[1].join(', ')).join('\n');
+      waShare(t + SIGN);
+    });
+    { const _st = window.switchTab; window.switchTab = function(t) { _st.apply(this, arguments); if (t === 'summary') renderSummary(); }; }
+    [['group_members'], ['expenses'], ['menu'], ['dishes']].forEach(([n]) => onValue(gref(n), () => renderSummary()));
+    onValue(ref(db, 'parties'), () => renderSummary());
     // ---- Host / catering menu plan ----
     let menu = {}, planCat = null, planVeg = '1';
     function menuCmp(a, b) { return ((menu[a].order ?? 1e9) - (menu[b].order ?? 1e9)) || String(menu[a].createdAt || '').localeCompare(String(menu[b].createdAt || '')); }
@@ -1617,14 +1671,14 @@
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(t) {
-      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], food: ['view-food'], codes: ['view-codes'] };
+      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], food: ['view-food'], summary: ['view-summary'], codes: ['view-codes'] };
       t = ({ home: 'members', payments: 'members', schedule: 'members' })[t] || t;
       if (document.body.classList.contains('plist')) g.members = ['view-parties'];
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
       document.querySelectorAll('.tabs button').forEach(function(b) { b.classList.remove('on'); });
       (g[t] || g.members).forEach(function(id) { document.getElementById(id).classList.add('on'); });
       var b = document.getElementById('tab-btn-' + t); if (b) b.classList.add('on');
-      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes' || t === 'expenses' || t === 'food');
+      var ac = document.getElementById('actions'); if (ac) ac.hidden = (t === 'codes' || t === 'expenses' || t === 'food' || t === 'summary');
       window.scrollTo(0, 0);
     };  </script>
 </body>
