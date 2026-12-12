@@ -198,6 +198,8 @@
     .pgrid .hd{font-size:11px;color:var(--soft);text-align:center;font-weight:700}
     .pgrid .rw{padding:6px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;font-weight:700}.pgrid .rw.c{justify-content:center}
     .pgrid input{margin:0;width:18px;height:18px}.pgrid .off{opacity:.45}.pgrid .rm{border:0;background:none;color:var(--soft);font-size:12px;padding:0 4px;cursor:pointer}
+    .pgrid .gi{width:30px;height:30px;padding:0;border:1.5px solid var(--line);background:var(--card);border-radius:9px;font-size:16px;flex:none;cursor:pointer}
+    .pgrid .pn{flex:1;min-width:0;padding:3px 7px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700}
     .fh{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
     .add3{display:flex;gap:4px;margin:0}.add3 button{padding:3px 10px;font-size:13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
     .pgrid .rw{padding:3px 0!important;font-size:13px}.pgrid input{width:17px;height:17px}.pgrid{margin-top:2px}
@@ -842,6 +844,7 @@
           <div class="hrow"><span>Joining?</span><span class="chip ${rsvpOf(m) === 'yes' ? 'ok' : 'wait'}">${{ yes: 'Joining', no: 'Not joining', maybe: 'Not sure' }[rsvpOf(m)]}</span></div>
           <div class="hrow"><span>Family</span><b>${people ? people + ' · ' + famRaw(m) : '—'}</b></div>
           <div class="hrow"><span>Food</span><b>${foodLine(m)}</b></div>
+          ${peopleChips(m)}
         </div>
         <div class="dsec">This payment</div>
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
@@ -858,18 +861,21 @@
     const plabel = (i) => { let n = 0; for (let k = 0; k <= i; k++) if (mmP[k].t === mmP[i].t) n++; const tot = mmP.filter(p => p.t === mmP[i].t).length; return PIC[mmP[i].t] + ' ' + PNM[mmP[i].t] + (tot > 1 ? ' ' + n : ''); };
     function drawPeople() {
       let h = '<span></span><span class="hd">Coming</span><span class="hd">🟢</span><span class="hd">🔴</span>';
-      mmP.forEach((p, i) => { h += `<span class="rw${p.c ? '' : ' off'}">${plabel(i)} <button type="button" class="rm" data-x="${i}" aria-label="Remove">✕</button></span><span class="rw c"><input type="checkbox" data-c="${i}"${p.c ? ' checked' : ''} aria-label="Coming"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="1"${p.v ? ' checked' : ''} aria-label="Veg"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="0"${p.v ? '' : ' checked'} aria-label="Non-veg"></span>`; });
+      mmP.forEach((p, i) => { h += `<span class="rw${p.c ? '' : ' off'}"><button type="button" class="gi" data-g="${i}" aria-label="Change gender">${PIC[p.t]}</button><input type="text" class="pn" data-n="${i}" value="${esc(p.n || '')}" placeholder="${esc(plabel(i))}" maxlength="30" aria-label="Name"><button type="button" class="rm" data-x="${i}" aria-label="Remove">✕</button></span><span class="rw c"><input type="checkbox" data-c="${i}"${p.c ? ' checked' : ''} aria-label="Coming"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="1"${p.v ? ' checked' : ''} aria-label="Veg"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="0"${p.v ? '' : ' checked'} aria-label="Non-veg"></span>`; });
       if (!mmP.length) h += '<span class="muted" style="grid-column:1/-1;padding:6px 0">Add the member and family below.</span>';
       document.getElementById('mmPeople').innerHTML = h;
     }
-    const peopleFrom = (m) => { if (m && Array.isArray(m.people) && m.people.length) return m.people.map(p => ({ t: p.t, c: !!p.c, v: p.v !== false }));
+    const peopleFrom = (m) => { if (m && Array.isArray(m.people) && m.people.length) return m.people.map(p => ({ t: p.t, c: !!p.c, v: p.v !== false, n: p.n || '' }));
       const o = []; [['ladies', 0], ['gents', 1], ['kids', 2]].forEach(([f, t]) => { const n = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, n); for (let i = 0; i < n - nv; i++) o.push({ t, c: true, v: true }); for (let i = 0; i < nv; i++) o.push({ t, c: true, v: false }); }); return o; };
     const peopleCounts = () => { const c = [0, 0, 0], nv = [0, 0, 0]; mmP.forEach(p => { if (p.c) { c[p.t]++; if (!p.v) nv[p.t]++; } });
-      return { ladies: c[0], gents: c[1], kids: c[2], ladiesNV: nv[0], gentsNV: nv[1], kidsNV: nv[2], people: mmP.map(p => ({ t: p.t, c: p.c, v: p.v })) }; };
+      return { ladies: c[0], gents: c[1], kids: c[2], ladiesNV: nv[0], gentsNV: nv[1], kidsNV: nv[2], people: mmP.map(p => ({ t: p.t, c: p.c, v: p.v, n: (p.n || '').trim() })) }; };
+    function peopleChips(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const IC = ['👩', '👨', '🧒'], cnt = [0, 0, 0], tot = [0, 0, 0]; m.people.forEach(p => tot[p.t]++);
+      return '<div class="hrow" style="display:block"><span class="s" style="display:block;margin-bottom:4px">Family members</span><div style="display:flex;flex-wrap:wrap;gap:4px">' + m.people.map(p => { cnt[p.t]++; const nm = p.n || (['Lady', 'Man', 'Kid'][p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<span class="chip ${p.c ? 'ok' : 'wait'}" style="${p.c ? '' : 'text-decoration:line-through;opacity:.6'}">${IC[p.t]} ${esc(nm)} ${p.v === false ? '🔴' : '🟢'}</span>`; }).join('') + '</div></div>'; }
     function famSub(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const T = [0, 0, 0], C = [0, 0, 0]; m.people.forEach(p => { T[p.t]++; if (p.c) C[p.t]++; }); return T.join('/') === C.join('/') ? '' : `<span class="sub">of ${T.join('/')}</span>`; }
-    document.getElementById('mmPeople').addEventListener('change', (e) => { const t = e.target; if (t.dataset.c != null) mmP[+t.dataset.c].c = t.checked; else if (t.dataset.v != null) mmP[+t.dataset.v].v = t.value === '1'; drawPeople(); });
-    document.getElementById('mmPeople').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { mmP.splice(+b.dataset.x, 1); drawPeople(); } });
-    document.querySelectorAll('.add3 button').forEach(b => b.addEventListener('click', () => { mmP.push({ t: +b.dataset.a, c: true, v: true }); drawPeople(); }));
+    document.getElementById('mmPeople').addEventListener('input', (e) => { const t = e.target; if (t.dataset.n != null) mmP[+t.dataset.n].n = t.value; });
+    document.getElementById('mmPeople').addEventListener('change', (e) => { const t = e.target; if (t.dataset.n != null) { mmP[+t.dataset.n].n = t.value; return; } if (t.dataset.c != null) mmP[+t.dataset.c].c = t.checked; else if (t.dataset.v != null) mmP[+t.dataset.v].v = t.value === '1'; drawPeople(); });
+    document.getElementById('mmPeople').addEventListener('click', (e) => { const g = e.target.closest('[data-g]'); if (g) { const p = mmP[+g.dataset.g]; p.t = (p.t + 1) % 3; drawPeople(); return; } const b = e.target.closest('[data-x]'); if (b) { mmP.splice(+b.dataset.x, 1); drawPeople(); } });
+    document.querySelectorAll('.add3 button').forEach(b => b.addEventListener('click', () => { mmP.push({ t: +b.dataset.a, c: true, v: true, n: '' }); drawPeople(); const ins = document.querySelectorAll('#mmPeople .pn'); if (ins.length) ins[ins.length - 1].focus(); }));
     window.openMemberModal = function() {
       ['mmId','mmName','mmPhone','mmAmount'].forEach(i => document.getElementById(i).value = "");
       pickOn('mmRsvp', 'yes'); mmP = []; drawPeople();
