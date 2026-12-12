@@ -194,6 +194,12 @@
     .fin .muted{font-size:12px;font-weight:700}
     .ib2{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:15px}
     .fseg{align-items:center;flex-wrap:nowrap}.fseg select{flex:1;min-width:0;width:auto;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+    .pgrid{display:grid;grid-template-columns:1fr 46px 34px 34px;gap:0 6px;align-items:center;font-size:14px;margin-top:4px}
+    .pgrid .hd{font-size:11px;color:var(--soft);text-align:center;font-weight:700}
+    .pgrid .rw{padding:6px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;font-weight:700}.pgrid .rw.c{justify-content:center}
+    .pgrid input{margin:0;width:18px;height:18px}.pgrid .off{opacity:.45}.pgrid .rm{border:0;background:none;color:var(--soft);font-size:12px;padding:0 4px;cursor:pointer}
+    .add3{display:flex;gap:6px;margin-top:8px}.add3 button{flex:1;padding:6px 2px;font-size:13px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+    .mt td.nm .sub{display:block;font-size:10px;color:var(--soft);font-weight:600}
     .fseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.fseg label{flex:1 1 28%;display:flex;align-items:center;gap:6px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.fseg label.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}.fseg input{margin:0}
     .frow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.frow label{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}.frow select{flex:1;min-width:0;padding:8px 10px;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
     .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.mtabs button.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
@@ -494,14 +500,10 @@
       </div>
       <label>Joining the party?</label>
       <div class="pick" id="mmRsvp"><button type="button" class="on" data-v="yes">✅ Joining</button><button type="button" data-v="no">❌ Not joining</button><button type="button" data-v="maybe">❓ Not sure</button></div>
-      <label style="margin-top:14px">Family coming (include the member)</label>
-      <div class="fam">
-        <span></span><b>Total</b><b>🔴 Non-veg</b>
-        <span>👩 Ladies</span><input type="number" id="mmLadies" inputmode="numeric" min="0" placeholder="0" aria-label="Ladies total"><input type="number" id="mmLadiesNV" inputmode="numeric" min="0" placeholder="0" aria-label="Ladies non-veg">
-        <span>👨 Gents</span><input type="number" id="mmGents" inputmode="numeric" min="0" placeholder="0" aria-label="Gents total"><input type="number" id="mmGentsNV" inputmode="numeric" min="0" placeholder="0" aria-label="Gents non-veg">
-        <span>🧒 Kids</span><input type="number" id="mmKids" inputmode="numeric" min="0" placeholder="0" aria-label="Kids total"><input type="number" id="mmKidsNV" inputmode="numeric" min="0" placeholder="0" aria-label="Kids non-veg">
-      </div>
-      <p class="muted" style="margin:8px 0 0">Non-veg = how many of them eat non-veg. The rest are counted as veg.</p>
+      <label style="margin-top:14px">Family members</label>
+      <div class="pgrid" id="mmPeople"></div>
+      <div class="add3"><button type="button" data-a="0">+ 👩 Lady</button><button type="button" data-a="1">+ 👨 Man</button><button type="button" data-a="2">+ 🧒 Kid</button></div>
+      <p class="muted" style="margin:6px 0 0">Tick who is coming and choose 🟢 veg or 🔴 non-veg for each person.</p>
       <button class="tbtn" id="mmDelete" style="display:none;width:100%;margin-top:14px;color:var(--danger)">🗑️ Remove this member</button>
       <div class="row"><button class="cancel" onclick="window.closeMemberModal()">Cancel</button><button class="save" id="btnSaveMember">Save</button></div>
     </div>
@@ -766,7 +768,7 @@
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += (r.status === 'Paid' ? amt : 0);
           if (rs === 'yes') { sJ++; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}${famSub(m)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
         if (!keep.length) body = '<tr><td colspan="6" class="empty">No members match these filters.</td></tr>';
         const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td>${sJ}/${keep.length}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
@@ -850,9 +852,26 @@
         <button class="tbtn edt" style="width:100%;margin-top:10px" data-k="${esc(id)}" onclick="window.detailEdit(this.dataset.k)">Edit member details</button>`;
       document.getElementById('detailModal').style.display = 'flex';
     };
+    let mmP = [];
+    const PIC = ['👩', '👨', '🧒'], PNM = ['Lady', 'Man', 'Kid'];
+    const plabel = (i) => { let n = 0; for (let k = 0; k <= i; k++) if (mmP[k].t === mmP[i].t) n++; const tot = mmP.filter(p => p.t === mmP[i].t).length; return PIC[mmP[i].t] + ' ' + PNM[mmP[i].t] + (tot > 1 ? ' ' + n : ''); };
+    function drawPeople() {
+      let h = '<span></span><span class="hd">Coming</span><span class="hd">🟢</span><span class="hd">🔴</span>';
+      mmP.forEach((p, i) => { h += `<span class="rw${p.c ? '' : ' off'}">${plabel(i)} <button type="button" class="rm" data-x="${i}" aria-label="Remove">✕</button></span><span class="rw c"><input type="checkbox" data-c="${i}"${p.c ? ' checked' : ''} aria-label="Coming"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="1"${p.v ? ' checked' : ''} aria-label="Veg"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="0"${p.v ? '' : ' checked'} aria-label="Non-veg"></span>`; });
+      if (!mmP.length) h += '<span class="muted" style="grid-column:1/-1;padding:6px 0">Add the member and family below.</span>';
+      document.getElementById('mmPeople').innerHTML = h;
+    }
+    const peopleFrom = (m) => { if (m && Array.isArray(m.people) && m.people.length) return m.people.map(p => ({ t: p.t, c: !!p.c, v: p.v !== false }));
+      const o = []; [['ladies', 0], ['gents', 1], ['kids', 2]].forEach(([f, t]) => { const n = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, n); for (let i = 0; i < n - nv; i++) o.push({ t, c: true, v: true }); for (let i = 0; i < nv; i++) o.push({ t, c: true, v: false }); }); return o; };
+    const peopleCounts = () => { const c = [0, 0, 0], nv = [0, 0, 0]; mmP.forEach(p => { if (p.c) { c[p.t]++; if (!p.v) nv[p.t]++; } });
+      return { ladies: c[0], gents: c[1], kids: c[2], ladiesNV: nv[0], gentsNV: nv[1], kidsNV: nv[2], people: mmP.map(p => ({ t: p.t, c: p.c, v: p.v })) }; };
+    function famSub(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const T = [0, 0, 0], C = [0, 0, 0]; m.people.forEach(p => { T[p.t]++; if (p.c) C[p.t]++; }); return T.join('/') === C.join('/') ? '' : `<span class="sub">of ${T.join('/')}</span>`; }
+    document.getElementById('mmPeople').addEventListener('change', (e) => { const t = e.target; if (t.dataset.c != null) mmP[+t.dataset.c].c = t.checked; else if (t.dataset.v != null) mmP[+t.dataset.v].v = t.value === '1'; drawPeople(); });
+    document.getElementById('mmPeople').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { mmP.splice(+b.dataset.x, 1); drawPeople(); } });
+    document.querySelectorAll('.add3 button').forEach(b => b.addEventListener('click', () => { mmP.push({ t: +b.dataset.a, c: true, v: true }); drawPeople(); }));
     window.openMemberModal = function() {
-      ['mmId','mmName','mmPhone','mmAmount','mmLadies','mmGents','mmKids','mmLadiesNV','mmGentsNV','mmKidsNV'].forEach(i => document.getElementById(i).value = "");
-      pickOn('mmRsvp', 'yes');
+      ['mmId','mmName','mmPhone','mmAmount'].forEach(i => document.getElementById(i).value = "");
+      pickOn('mmRsvp', 'yes'); mmP = []; drawPeople();
       document.getElementById('mmTitle').innerText = "Add member";
       document.getElementById('mmDelete').style.display = 'none';
       document.getElementById('memberModal').style.display = 'flex';
@@ -866,12 +885,7 @@
       document.getElementById('mmName').value = m.name || "";
       document.getElementById('mmPhone').value = m.phone || "";
       document.getElementById('mmAmount').value = m.amount || "";
-      document.getElementById('mmLadies').value = m.ladies || "";
-      document.getElementById('mmGents').value = m.gents || "";
-      document.getElementById('mmKids').value = m.kids || "";
-      document.getElementById('mmLadiesNV').value = m.ladiesNV || "";
-      document.getElementById('mmGentsNV').value = m.gentsNV || "";
-      document.getElementById('mmKidsNV').value = m.kidsNV || "";
+      mmP = peopleFrom(m); drawPeople();
       pickOn('mmRsvp', rsvpOf(m));
       document.getElementById('memberModal').style.display = 'flex';
     };
@@ -884,8 +898,9 @@
     });
     document.getElementById('btnSaveMember').addEventListener('click', () => {
       const id = document.getElementById('mmId').value;
-      const payload = { name: document.getElementById('mmName').value.trim(), phone: cleanPhone(document.getElementById('mmPhone').value), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ladies: cnt('mmLadies'), gents: cnt('mmGents'), kids: cnt('mmKids'), ladiesNV: cnt('mmLadiesNV'), gentsNV: cnt('mmGentsNV'), kidsNV: cnt('mmKidsNV'), rsvp: (document.querySelector('#mmRsvp button.on') || { dataset: { v: 'yes' } }).dataset.v };
+      const payload = { name: document.getElementById('mmName').value.trim(), phone: cleanPhone(document.getElementById('mmPhone').value), amount: parseFloat(document.getElementById('mmAmount').value) || 0, ...peopleCounts(), rsvp: (document.querySelector('#mmRsvp button.on') || { dataset: { v: 'yes' } }).dataset.v };
       if (!payload.name) return alert("Please add the member’s name.");
+      if (mmP.length && !payload.ladies && !payload.gents && !payload.kids) payload.rsvp = 'no';
       for (const [t, n, l] of [['ladies', 'ladiesNV', 'Ladies'], ['gents', 'gentsNV', 'Gents'], ['kids', 'kidsNV', 'Kids']]) if (payload[n] > payload[t]) return alert(l + ': non-veg can’t be more than the total.');
       if (payload.phone && !/^\+?\d{10,15}$/.test(payload.phone)) return alert("Enter a valid mobile number (10 digits), or leave it empty.");
       (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
