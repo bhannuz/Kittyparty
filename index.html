@@ -217,6 +217,12 @@
     #fpItems{border-left:4px solid var(--mc,var(--line))}#fpItems>summary{color:var(--mc,var(--ink))}
     #food-meals>details{border-left:4px solid var(--mc,var(--line));margin-bottom:8px}#food-meals>details>summary{color:var(--mc,var(--ink))}
     #food-meals>details:nth-of-type(6n+1){--mc:#f59e0b}#food-meals>details:nth-of-type(6n+2){--mc:#1b9a94}#food-meals>details:nth-of-type(6n+3){--mc:#6366f1}#food-meals>details:nth-of-type(6n+4){--mc:#16a34a}#food-meals>details:nth-of-type(6n+5){--mc:#0ea5e9}#food-meals>details:nth-of-type(6n+6){--mc:#ef4444}
+    .mi{gap:6px}
+    .vtile{font-size:12px;font-weight:700;padding:5px 9px 4px;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--tc);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+    .vtile.v{--tc:#16a34a}.vtile.n{--tc:#dc2626}.vtile.no{border-style:dashed;border-top-style:solid;opacity:.85}.vtile.ok{border-color:var(--tc)}
+    .vmk{width:11px;height:11px;border:1.5px solid;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:#fff}.vmk i{width:5px;height:5px;border-radius:50%}
+    .vmk.v{border-color:#16a34a}.vmk.v i{background:#16a34a}.vmk.n{border-color:#dc2626}.vmk.n i{background:#dc2626}.vck{color:#16a34a;font-weight:800}
+    .vkey{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--soft);font-weight:700;margin:0 0 4px}.vkey>span{display:inline-flex;align-items:center;gap:4px}
     .sk{border:1.5px solid var(--line)}
     .sk.c1{border-color:#1b9a94;background:rgba(27,154,148,.12)}.sk.c2{border-color:#f59e0b;background:rgba(245,158,11,.12)}.sk.c3{border-color:#6366f1;background:rgba(99,102,241,.12)}.sk.c4{border-color:#16a34a;background:rgba(22,163,74,.12)}.sk.c5{border-color:#ef4444;background:rgba(239,68,68,.12)}
     .mg{border-left:4px solid var(--mc);padding:6px 0 6px 9px;margin-top:8px;border-top:1.5px dashed var(--line);border-radius:2px}.mg:first-of-type{margin-top:2px;border-top:0}
@@ -1491,6 +1497,8 @@
       const by = fm === 'host' ? '\nArranged by ' + (groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host') : (fm === 'catering' ? '\nCatering' : '');
       waShare(`*${pname()}* 🍽️ ${fm === 'potluck' ? 'Food plan' : 'Final menu'}\n👩/👨/🧒 *${h.l}/${h.g}/${h.k}* · ${h.l + h.g + h.k} guests · 🟢/🔴 *${h.vg}/${h.nv}*${by}\n\n` + body + SIGN);
     };
+    function vTile(name, veg, ok) { return `<span class="vtile ${veg ? 'v' : 'n'}${ok ? ' ok' : ' no'}"><span class="vmk ${veg ? 'v' : 'n'}"><i></i></span>${esc(name)}${ok ? ' <span class="vck">✓</span>' : ''}</span>`; }
+    function vKey(word) { return `<div class="vkey"><span><span class="vmk v"><i></i></span> Veg</span><span><span class="vmk n"><i></i></span> Non-veg</span><span><span class="vck">✓</span> ${word}</span><span>dashed = pending</span></div>`; }
     // ---- Summary tab ----
     function sumInfo() {
       const p = parties[PID] || {}, mem = Object.keys(groupMembers), n = mem.length, h = headcount();
@@ -1501,8 +1509,8 @@
       const eids = Object.keys(expenses), total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, back = [], owe = [];
       mem.forEach(k => { const pd = eids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = pd - share; if (net > 0.005) back.push(groupMembers[k].name + ' ' + inr(net)); else if (net < -0.005) owe.push(groupMembers[k].name + ' ' + inr(-net)); });
       const fm = foodMode(), L = catList(); let items = 0, done = 0, rows = [];
-      if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; const ok = !!groupMembers[dishes[k].family]; if (ok) done++; return { n: dishes[k].name, ok }; })]); }
-      else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return { n: menu[k].name, ok: !!menu[k].ok }; })]); }
+      if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; const ok = !!groupMembers[dishes[k].family]; if (ok) done++; return { n: dishes[k].name, ok, v: !!dishes[k].veg }; })]); }
+      else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return { n: menu[k].name, ok: !!menu[k].ok, v: menu[k].veg !== false }; })]); }
       return { p, mem, n, h, raw, loc, host, joining, due, paid, paidN, pend, eids, total, share, back, owe, fm, rows, items, done };
     }
     function renderSummary() {
@@ -1515,7 +1523,7 @@
         + `<div class="sc"><div class="t">Guests <small>${d.joining} of ${d.n} members joining</small></div><div class="sk3"><div class="sk c3"><b>${d.h.l}/${d.h.g}/${d.h.k}</b><small>👩/👨/🧒</small></div><div class="sk c1"><b>${d.h.l + d.h.g + d.h.k}</b><small>guests</small></div><div class="sk c4"><b>${d.h.vg} / ${d.h.nv}</b><small>Veg / Non-veg</small></div></div></div>`
         + `<div class="sc"><div class="t">Payments <small>${d.paidN} of ${d.n} paid</small></div><div class="sr"><span>Collected</span><span>${inr(d.paid)} of ${inr(d.due)}</span></div><div class="pgb"><i style="width:${d.due ? Math.min(100, Math.round(d.paid / d.due * 100)) : 0}%"></i></div></div>`
         + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk c2"><b>${inr(d.total)}</b><small>total</small></div><div class="sk c1"><b>${inr(d.share)}</b><small>each share</small></div><div class="sk c5"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
-        + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${d.rows.map((r, i) => `<div class="mg" style="--mc:${['#f59e0b', '#1b9a94', '#6366f1', '#16a34a', '#0ea5e9', '#ef4444'][i % 6]}"><div class="mh"><span>${esc(r[0].e + ' ' + r[0].name)}</span><small>${r[1].length} item${r[1].length === 1 ? '' : 's'}</small></div><div class="mi">${r[1].length ? r[1].map(x => `<span class="ich${x.ok ? ' ok' : ''}">${esc(x.n)}${x.ok ? ' ✓' : ''}</span>`).join('') : '<span class="muted">–</span>'}</div></div>`).join('')}</div>`;
+        + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${vKey(d.fm === 'potluck' ? 'taken' : 'confirmed')}${d.rows.map((r, i) => `<div class="mg" style="--mc:${['#f59e0b', '#1b9a94', '#6366f1', '#16a34a', '#0ea5e9', '#ef4444'][i % 6]}"><div class="mh"><span>${esc(r[0].e + ' ' + r[0].name)}</span><small>${r[1].length} item${r[1].length === 1 ? '' : 's'}</small></div><div class="mi">${r[1].length ? r[1].map(x => vTile(x.n, x.v, x.ok)).join('') : '<span class="muted">–</span>'}</div></div>`).join('')}</div>`;
     }
     document.getElementById('sumShare').addEventListener('click', () => {
       const d = sumInfo(), hs = d.host && d.host !== '—', fl = { potluck: 'Potluck', host: 'Host arranges', catering: 'Catering' }[d.fm];
@@ -1566,8 +1574,8 @@
       mem.forEach(k => { const m = groupMembers[k]; if (rsvpOf(m) !== 'yes') return; const x = split(m); gl += x.l.t; gg += x.g.t; gk += x.k.t; vg += x.l.v + x.g.v + x.k.v; nv += x.l.nv + x.g.nv + x.k.nv; });
       const hn = groupMembers[p.foodHost] ? groupMembers[p.foodHost].name : 'the host';
       document.getElementById('fpHead').innerHTML = `👩/👨/🧒 <b>${gl}/${gg}/${gk}</b> · ${gl + gg + gk} guests · 🟢/🔴 <b>${vg}/${nv}</b>${fm === 'host' ? ' · arranged by ' + esc(hn) : ''}`;
-      document.getElementById('fpFinal').innerHTML = L.map((c, i) => { const cs = items.filter(k => menu[k].cat === c.id).sort(menuCmp);
-        return `<div class="mg" style="--mc:${MEALCOL[i % 6]}"><div class="mh"><span>${esc(c.e + ' ' + c.name)}</span><small>${cs.length} item${cs.length === 1 ? '' : 's'}</small></div><div class="mi">${cs.length ? cs.map(k => `<span class="ich${menu[k].ok ? ' ok' : ''}">${esc(menu[k].name)}${menu[k].ok ? ' ✓' : ''}</span>`).join('') : '<span class="muted">–</span>'}</div></div>`; }).join('');
+      document.getElementById('fpFinal').innerHTML = vKey('confirmed') + L.map((c, i) => { const cs = items.filter(k => menu[k].cat === c.id).sort(menuCmp);
+        return `<div class="mg" style="--mc:${MEALCOL[i % 6]}"><div class="mh"><span>${esc(c.e + ' ' + c.name)}</span><small>${cs.length} item${cs.length === 1 ? '' : 's'}</small></div><div class="mi">${cs.length ? cs.map(k => vTile(menu[k].name, menu[k].veg !== false, !!menu[k].ok)).join('') : '<span class="muted">–</span>'}</div></div>`; }).join('');
       document.getElementById('fpItems').style.setProperty('--mc', MEALCOL[Math.max(0, L.findIndex(c => c.id === planCat)) % 6]);
     }
     let editK = null, editVeg = true;
