@@ -214,6 +214,11 @@
     .sk3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sk{background:var(--bg);border-radius:8px;padding:6px 3px;text-align:center}.sk b{display:block;font-size:15px}.sk small{font-size:11px;color:var(--soft);font-weight:700}
     .sr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.sr span:first-child{color:var(--soft);flex:none}.sr span:last-child{text-align:right;font-weight:700}
     .pgb{height:8px;border-radius:999px;background:var(--bg);overflow:hidden;margin:4px 0 6px}.pgb i{display:block;height:100%;background:var(--pri);border-radius:999px}
+    .sk{border:1.5px solid var(--line)}
+    .sk.c1{border-color:#1b9a94;background:rgba(27,154,148,.12)}.sk.c2{border-color:#f59e0b;background:rgba(245,158,11,.12)}.sk.c3{border-color:#6366f1;background:rgba(99,102,241,.12)}.sk.c4{border-color:#16a34a;background:rgba(22,163,74,.12)}.sk.c5{border-color:#ef4444;background:rgba(239,68,68,.12)}
+    .mg{border-left:4px solid var(--mc);padding:6px 0 6px 9px;margin-top:8px;border-top:1.5px dashed var(--line);border-radius:2px}.mg:first-of-type{margin-top:2px;border-top:0}
+    .mh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:var(--mc)}.mh small{font-size:11px;color:var(--soft);font-weight:700}
+    .mi{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.ich{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1.5px solid var(--mc);color:var(--ink)}.ich.ok{background:var(--mc);color:#fff}
     .sc .ln{font-size:12px;color:var(--soft);margin:3px 0;font-weight:600}.sc .ln b{color:var(--ink)}
     .fit,#food-meals .dish{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fit input{-webkit-user-select:text;user-select:text}
     .lift{box-shadow:0 6px 16px rgba(0,0,0,.28)!important;transform:scale(1.02);position:relative;z-index:5;background:var(--pri-soft)!important;border-color:var(--pri)!important}
@@ -1493,8 +1498,8 @@
       const eids = Object.keys(expenses), total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, back = [], owe = [];
       mem.forEach(k => { const pd = eids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = pd - share; if (net > 0.005) back.push(groupMembers[k].name + ' ' + inr(net)); else if (net < -0.005) owe.push(groupMembers[k].name + ' ' + inr(-net)); });
       const fm = foodMode(), L = catList(); let items = 0, done = 0, rows = [];
-      if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; if (groupMembers[dishes[k].family]) done++; return dishes[k].name; })]); }
-      else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return menu[k].name + (menu[k].ok ? ' ✓' : ''); })]); }
+      if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; const ok = !!groupMembers[dishes[k].family]; if (ok) done++; return { n: dishes[k].name, ok }; })]); }
+      else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return { n: menu[k].name, ok: !!menu[k].ok }; })]); }
       return { p, mem, n, h, raw, loc, host, joining, due, paid, paidN, pend, eids, total, share, back, owe, fm, rows, items, done };
     }
     function renderSummary() {
@@ -1502,21 +1507,20 @@
       const d = sumInfo(), hs = d.host && d.host !== '—', ls = d.loc && d.loc !== '—', fl = { potluck: 'Potluck', host: 'Host arranges', catering: 'Catering' }[d.fm];
       const hn = d.fm === 'host' ? (groupMembers[d.p.foodHost] ? groupMembers[d.p.foodHost].name : '') : '';
       document.getElementById('sumTitle').innerText = d.p.name || 'Summary';
-      const pend = d.pend.length > 8 ? d.pend.slice(0, 8).join(', ') + ' +' + (d.pend.length - 8) + ' more' : d.pend.join(', ');
       document.getElementById('sumBody').innerHTML =
         `<div class="sc"><div class="t">Party</div><div class="sr"><span>Date</span><span>${d.raw ? esc(fmtDate(d.raw)) : '—'}</span></div><div class="sr"><span>Venue</span><span>${ls ? esc(d.loc) : '—'}</span></div>${hs ? `<div class="sr"><span>Host</span><span>${esc(d.host)}</span></div>` : ''}</div>`
-        + `<div class="sc"><div class="t">Guests <small>${d.joining} of ${d.n} members joining</small></div><div class="sk3"><div class="sk"><b>${d.h.l}/${d.h.g}/${d.h.k}</b><small>👩/👨/🧒</small></div><div class="sk"><b>${d.h.l + d.h.g + d.h.k}</b><small>guests</small></div><div class="sk"><b>${d.h.vg} / ${d.h.nv}</b><small>Veg / Non-veg</small></div></div></div>`
-        + `<div class="sc"><div class="t">Payments <small>${d.paidN} of ${d.n} paid</small></div><div class="sr"><span>Collected</span><span>${inr(d.paid)} of ${inr(d.due)}</span></div><div class="pgb"><i style="width:${d.due ? Math.min(100, Math.round(d.paid / d.due * 100)) : 0}%"></i></div>${d.pend.length ? `<div class="ln">Pending: <b>${esc(pend)}</b></div>` : '<div class="ln"><b>Everyone has paid</b></div>'}</div>`
-        + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk"><b>${inr(d.total)}</b><small>total</small></div><div class="sk"><b>${inr(d.share)}</b><small>each share</small></div><div class="sk"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
-        + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${d.rows.map(r => `<div class="sr"><span>${esc(r[0].e + ' ' + r[0].name)}</span><span>${r[1].length ? esc(r[1].join(', ')) : '–'}</span></div>`).join('')}</div>`;
+        + `<div class="sc"><div class="t">Guests <small>${d.joining} of ${d.n} members joining</small></div><div class="sk3"><div class="sk c3"><b>${d.h.l}/${d.h.g}/${d.h.k}</b><small>👩/👨/🧒</small></div><div class="sk c1"><b>${d.h.l + d.h.g + d.h.k}</b><small>guests</small></div><div class="sk c4"><b>${d.h.vg} / ${d.h.nv}</b><small>Veg / Non-veg</small></div></div></div>`
+        + `<div class="sc"><div class="t">Payments <small>${d.paidN} of ${d.n} paid</small></div><div class="sr"><span>Collected</span><span>${inr(d.paid)} of ${inr(d.due)}</span></div><div class="pgb"><i style="width:${d.due ? Math.min(100, Math.round(d.paid / d.due * 100)) : 0}%"></i></div></div>`
+        + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk c2"><b>${inr(d.total)}</b><small>total</small></div><div class="sk c1"><b>${inr(d.share)}</b><small>each share</small></div><div class="sk c5"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
+        + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${d.rows.map((r, i) => `<div class="mg" style="--mc:${['#f59e0b', '#1b9a94', '#6366f1', '#16a34a', '#0ea5e9', '#ef4444'][i % 6]}"><div class="mh"><span>${esc(r[0].e + ' ' + r[0].name)}</span><small>${r[1].length} item${r[1].length === 1 ? '' : 's'}</small></div><div class="mi">${r[1].length ? r[1].map(x => `<span class="ich${x.ok ? ' ok' : ''}">${esc(x.n)}${x.ok ? ' ✓' : ''}</span>`).join('') : '<span class="muted">–</span>'}</div></div>`).join('')}</div>`;
     }
     document.getElementById('sumShare').addEventListener('click', () => {
       const d = sumInfo(), hs = d.host && d.host !== '—', fl = { potluck: 'Potluck', host: 'Host arranges', catering: 'Catering' }[d.fm];
       let t = partyHead() + (hs ? '\n🧑‍🍳 Host: ' + d.host : '');
       t += `\n\n👥 *Guests*\nJoining: ${d.joining} of ${d.n} members · ${d.h.l + d.h.g + d.h.k} guests\n👩/👨/🧒 *${d.h.l}/${d.h.g}/${d.h.k}* · Veg *${d.h.vg}* · Non-veg *${d.h.nv}*`;
-      t += `\n\n💰 *Payments*\nCollected *${inr(d.paid)}* of ${inr(d.due)} (${d.paidN} of ${d.n} paid)` + (d.pend.length ? '\n⏳ Pending: ' + d.pend.join(', ') : '');
+      t += `\n\n💰 *Payments*\nCollected *${inr(d.paid)}* of ${inr(d.due)} (${d.paidN} of ${d.n} paid)`;
       if (d.eids.length) t += `\n\n🧾 *Expenses*\nTotal *${inr(d.total)}* · each share *${inr(d.share)}*` + (d.back.length ? '\nGets back: ' + d.back.join(', ') : '') + (d.owe.length ? '\nOwes: ' + d.owe.join(', ') : '');
-      if (d.items) t += `\n\n🍽️ *Food* (${fl})\n` + d.rows.filter(r => r[1].length).map(r => r[0].e + ' ' + r[0].name + ': ' + r[1].join(', ')).join('\n');
+      if (d.items) t += `\n\n🍽️ *Food* (${fl})\n` + d.rows.filter(r => r[1].length).map(r => r[0].e + ' ' + r[0].name + ': ' + r[1].map(x => x.n + (x.ok ? ' ✓' : '')).join(', ')).join('\n');
       waShare(t + SIGN);
     });
     { const _st = window.switchTab; window.switchTab = function(t) { _st.apply(this, arguments); if (t === 'summary') renderSummary(); }; }
