@@ -198,6 +198,7 @@
     .pgrid .hd{font-size:11px;color:var(--soft);text-align:center;font-weight:700}
     .pgrid .rw{padding:6px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;font-weight:700}.pgrid .rw.c{justify-content:center}
     .pgrid input{margin:0;width:18px;height:18px}.pgrid .off{opacity:.45}.pgrid .rm{border:0;background:none;color:var(--soft);font-size:12px;padding:0 4px;cursor:pointer}
+    .pgrid .pa{width:56px!important;height:auto!important;flex:none;padding:3px 5px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700;text-align:center}
     .pgrid .gi{width:30px;height:30px;padding:0;border:1.5px solid var(--line);background:var(--card);border-radius:9px;font-size:16px;flex:none;cursor:pointer}
     .pgrid .pn{flex:1;min-width:0;padding:3px 7px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700}
     .fh{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
@@ -416,7 +417,7 @@
       <div class="sbar"><b>Expenses</b><span style="display:flex;gap:6px;align-items:center"><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button><button type="button" class="tbtn ib2" id="expShare" aria-label="Share expenses on WhatsApp" title="Share on WhatsApp">📤</button></span></div>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
-      <details class="acc"><summary>⚖️ Split evenly · who owes whom</summary><div id="exp-bal"></div></details>
+      <details class="acc"><summary>⚖️ Split per person · who owes whom</summary><div id="exp-bal"></div></details>
     </section>
 
     <!-- FOOD -->
@@ -862,6 +863,12 @@
     const seqMap = () => { const o = {}; Object.keys(groupMembers).forEach((k, i) => { const v = parseInt(groupMembers[k] && groupMembers[k].seq, 10); o[k] = v > 0 ? v : i + 1; }); return o; };
     const nextSeq = () => Math.max(0, ...Object.values(seqMap())) + 1;
     const famCount = (m) => { const x = split(m); return x.l.t + x.g.t + x.k.t; };
+    const KID_FREE_UNDER = 12;
+    const ageOf = (p) => (p && p.t === 2 && p.a !== '' && p.a != null && !isNaN(+p.a)) ? +p.a : null;
+    const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) >= KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
+    const payTotal = () => Object.keys(groupMembers).reduce((t, k) => t + payN(groupMembers[k]), 0);
+    const perPerson = (total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total / P : (n ? total / n : 0); };
+    const shareOf = (id, total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total * payN(groupMembers[id]) / P : (n ? total / n : 0); };
     const rsvpOf = (m) => (m && m.rsvp === 'no') ? 'no' : ((m && m.rsvp === 'maybe') ? 'maybe' : 'yes');
     const split = (m) => { const o = {}; [['l', 'ladies'], ['g', 'gents'], ['k', 'kids']].forEach(([c, f]) => { const t = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, t); const eg = Math.min((m && m[f + 'EG']) || 0, t - nv); o[c] = { t, nv, eg, v: t - nv - eg }; }); return o; };
     const famRaw = (m) => { const x = split(m); return (x.l.t + x.g.t + x.k.t) ? `👩 ${x.l.t} · 👨 ${x.g.t} · 🧒 ${x.k.t}` : ''; };
@@ -885,7 +892,7 @@
       const eids = Object.keys(expenses);
       const mine = eids.filter(k => expenses[k].paidBy === id).sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || '')));
       const spent = mine.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0);
-      const total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, net = spent - share;
+      const total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = shareOf(id, total), net = spent - share;
       const isPaid = rec && rec.status === 'Paid';
       const stChip = `<span class="chip ${isPaid ? 'ok' : 'wait'}">${isPaid ? 'Paid' : 'Waiting'}</span>`;
       const curAmt = rec && rec.amount != null ? rec.amount : (m.amount || 0);
@@ -920,24 +927,24 @@
     const plabel = (i) => { let n = 0; for (let k = 0; k <= i; k++) if (mmP[k].t === mmP[i].t) n++; const tot = mmP.filter(p => p.t === mmP[i].t).length; return PIC[mmP[i].t] + ' ' + PNM[mmP[i].t] + (tot > 1 ? ' ' + n : ''); };
     function drawPeople() {
       let h = '<span></span><span class="hd">Coming</span><span class="hd">🟢</span><span class="hd">🟡</span><span class="hd">🔴</span>';
-      mmP.forEach((p, i) => { h += `<span class="rw${p.c ? '' : ' off'}"><button type="button" class="gi" data-g="${i}" aria-label="Change gender">${PIC[p.t]}</button><input type="text" class="pn" data-n="${i}" value="${esc(p.n || '')}" placeholder="${esc(plabel(i))}" maxlength="30" aria-label="Name"><button type="button" class="rm" data-x="${i}" aria-label="Remove">✕</button></span><span class="rw c"><input type="checkbox" data-c="${i}"${p.c ? ' checked' : ''} aria-label="Coming"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="1"${p.v && !p.e ? ' checked' : ''} aria-label="Veg"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="2"${p.v && p.e ? ' checked' : ''} aria-label="Eggetarian"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="0"${p.v ? '' : ' checked'} aria-label="Non-veg"></span>`; });
+      mmP.forEach((p, i) => { h += `<span class="rw${p.c ? '' : ' off'}"><button type="button" class="gi" data-g="${i}" aria-label="Change gender">${PIC[p.t]}</button><input type="text" class="pn" data-n="${i}" value="${esc(p.n || '')}" placeholder="${esc(plabel(i))}" maxlength="30" aria-label="Name">${p.t === 2 ? `<input type="number" class="pa" data-a="${i}" min="0" max="18" inputmode="numeric" value="${p.a != null && p.a !== '' ? esc(p.a) : ''}" placeholder="Age" aria-label="Kid age">` : ''}<button type="button" class="rm" data-x="${i}" aria-label="Remove">✕</button></span><span class="rw c"><input type="checkbox" data-c="${i}"${p.c ? ' checked' : ''} aria-label="Coming"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="1"${p.v && !p.e ? ' checked' : ''} aria-label="Veg"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="2"${p.v && p.e ? ' checked' : ''} aria-label="Eggetarian"></span><span class="rw c"><input type="radio" name="pv${i}" data-v="${i}" value="0"${p.v ? '' : ' checked'} aria-label="Non-veg"></span>`; });
       if (!mmP.length) h += '<span class="muted" style="grid-column:1/-1;padding:6px 0">Add the member and family below.</span>';
       document.getElementById('mmPeople').innerHTML = h;
     }
-    const peopleFrom = (m) => { if (m && Array.isArray(m.people) && m.people.length) return m.people.map(p => ({ t: p.t, c: !!p.c, v: p.v !== false, e: p.v !== false && !!p.e, n: p.n || '' }));
+    const peopleFrom = (m) => { if (m && Array.isArray(m.people) && m.people.length) return m.people.map(p => ({ t: p.t, c: !!p.c, v: p.v !== false, e: p.v !== false && !!p.e, a: (p.a != null ? p.a : ''), n: p.n || '' }));
       const o = []; [['ladies', 0], ['gents', 1], ['kids', 2]].forEach(([f, t]) => { const n = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, n), eg = Math.min((m && m[f + 'EG']) || 0, n - nv); for (let i = 0; i < n - nv - eg; i++) o.push({ t, c: true, v: true }); for (let i = 0; i < eg; i++) o.push({ t, c: true, v: true, e: true }); for (let i = 0; i < nv; i++) o.push({ t, c: true, v: false }); }); return o; };
     const peopleCounts = () => { const c = [0, 0, 0], nv = [0, 0, 0], eg = [0, 0, 0]; mmP.forEach(p => { if (p.c) { c[p.t]++; if (!p.v) nv[p.t]++; else if (p.e) eg[p.t]++; } });
-      return { ladies: c[0], gents: c[1], kids: c[2], ladiesNV: nv[0], gentsNV: nv[1], kidsNV: nv[2], ladiesEG: eg[0], gentsEG: eg[1], kidsEG: eg[2], people: mmP.map(p => ({ t: p.t, c: p.c, v: p.v, e: !!(p.v && p.e), n: (p.n || '').trim() })) }; };
+      return { ladies: c[0], gents: c[1], kids: c[2], ladiesNV: nv[0], gentsNV: nv[1], kidsNV: nv[2], ladiesEG: eg[0], gentsEG: eg[1], kidsEG: eg[2], people: mmP.map(p => Object.assign({ t: p.t, c: p.c, v: p.v, e: !!(p.v && p.e), n: (p.n || '').trim() }, ageOf(p) != null ? { a: ageOf(p) } : {})) }; };
     function peopleChips(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const IC = ['👩', '👨', '🧒'], cnt = [0, 0, 0], tot = [0, 0, 0]; m.people.forEach(p => tot[p.t]++);
       return '<div class="hrow" style="display:block"><span class="s" style="display:block;margin-bottom:4px">Family members</span><div style="display:flex;flex-wrap:wrap;gap:4px">' + m.people.map(p => { cnt[p.t]++; const nm = p.n || (['Lady', 'Man', 'Kid'][p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<span class="chip ${p.c ? 'ok' : 'wait'}" style="${p.c ? '' : 'text-decoration:line-through;opacity:.6'}">${IC[p.t]} ${esc(nm)} ${p.v === false ? '🔴' : (p.e ? '🟡' : '🟢')}</span>`; }).join('') + '</div></div>'; }
     function famPanel(k, m, rs) {
       const P = peopleFrom(m), tot = [0, 0, 0], cnt = [0, 0, 0], IC = ['👩', '👨', '🧒']; P.forEach(p => tot[p.t]++);
-      const list = P.length ? P.map(p => { cnt[p.t]++; const nm = p.n || (PNM[p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<div class="pp${p.c ? '' : ' off'}"><span>${IC[p.t]}</span><span class="n">${esc(nm)}</span><span class="dt ${p.v === false ? 'nv' : (p.e ? 'e' : 'v')}"></span><span class="ft2">${p.v === false ? 'Non-veg' : (p.e ? 'Egg' : 'Veg')}</span><span class="chip ${p.c ? 'ok' : 'wait'}">${p.c ? 'Coming' : 'Not coming'}</span></div>`; }).join('') : '<div class="muted">No family added</div>';
+      const list = P.length ? P.map(p => { cnt[p.t]++; const nm = p.n || (PNM[p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<div class="pp${p.c ? '' : ' off'}"><span>${IC[p.t]}</span><span class="n">${esc(nm)}${ageOf(p) != null ? ` <small class="muted">${ageOf(p)}y${ageOf(p) < KID_FREE_UNDER ? ' · free' : ''}</small>` : ''}</span><span class="dt ${p.v === false ? 'nv' : (p.e ? 'e' : 'v')}"></span><span class="ft2">${p.v === false ? 'Non-veg' : (p.e ? 'Egg' : 'Veg')}</span><span class="chip ${p.c ? 'ok' : 'wait'}">${p.c ? 'Coming' : 'Not coming'}</span></div>`; }).join('') : '<div class="muted">No family added</div>';
       return `<div class="fh2">${rs === 'no' ? '🚫 Not joining · ' : (rs === 'maybe' ? '❓ Not sure · ' : '')}Family members (${P.length})</div>${list}<div class="acx"><button class="tbtn" data-act="details" data-k="${esc(k)}">Details</button><button class="tbtn edt" data-act="edit" data-k="${esc(k)}">Edit member</button></div>`;
     }
     function famSub(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const T = [0, 0, 0], C = [0, 0, 0]; m.people.forEach(p => { T[p.t]++; if (p.c) C[p.t]++; }); return T.join('/') === C.join('/') ? '' : `<span class="sub">of ${T.join('/')}</span>`; }
-    document.getElementById('mmPeople').addEventListener('input', (e) => { const t = e.target; if (t.dataset.n != null) mmP[+t.dataset.n].n = t.value; });
-    document.getElementById('mmPeople').addEventListener('change', (e) => { const t = e.target; if (t.dataset.n != null) { mmP[+t.dataset.n].n = t.value; return; } if (t.dataset.c != null) mmP[+t.dataset.c].c = t.checked; else if (t.dataset.v != null) { const q = mmP[+t.dataset.v]; q.v = t.value !== '0'; q.e = t.value === '2'; } drawPeople(); });
+    document.getElementById('mmPeople').addEventListener('input', (e) => { const t = e.target; if (t.dataset.n != null) mmP[+t.dataset.n].n = t.value; else if (t.dataset.a != null) mmP[+t.dataset.a].a = t.value; });
+    document.getElementById('mmPeople').addEventListener('change', (e) => { const t = e.target; if (t.dataset.n != null) { mmP[+t.dataset.n].n = t.value; return; } if (t.dataset.a != null) { mmP[+t.dataset.a].a = t.value; return; } if (t.dataset.c != null) mmP[+t.dataset.c].c = t.checked; else if (t.dataset.v != null) { const q = mmP[+t.dataset.v]; q.v = t.value !== '0'; q.e = t.value === '2'; } drawPeople(); });
     document.getElementById('mmPeople').addEventListener('click', (e) => { const g = e.target.closest('[data-g]'); if (g) { const p = mmP[+g.dataset.g]; p.t = (p.t + 1) % 3; drawPeople(); return; } const b = e.target.closest('[data-x]'); if (b) { mmP.splice(+b.dataset.x, 1); drawPeople(); } });
     document.querySelectorAll('.add3 button').forEach(b => b.addEventListener('click', () => { mmP.push({ t: +b.dataset.a, c: true, v: true, n: '' }); drawPeople(); const ins = document.querySelectorAll('#mmPeople .pn'); if (ins.length) ins[ins.length - 1].focus(); }));
     window.openMemberModal = function() {
@@ -1147,22 +1154,22 @@
     onValue(gref('group_members'), () => renderExp());
     function renderExp() {
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
-      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
-      document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${n} member${n === 1 ? '' : 's'} · each share <b>${inr(share)}</b></span>`;
+      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), P = payTotal(), per = perPerson(total);
+      document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free</span>`;
       const L = document.getElementById('exp-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
       ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).forEach(k => {
         const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="av">🧾</div><div class="g"><b>${esc(e.item)}</b><span>${esc(fmtDate(e.date))} · paid by ${esc(who)}${n ? ' · ' + inr((parseFloat(e.amount) || 0) / n) + ' each' : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></div><div class="rt"><b>${inr(parseFloat(e.amount) || 0)}</b></div><div class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></div>`;
+        r.innerHTML = `<div class="av">🧾</div><div class="g"><b>${esc(e.item)}</b><span>${esc(fmtDate(e.date))} · paid by ${esc(who)}${' · ' + inr(perPerson(parseFloat(e.amount) || 0)) + ' each'}${e.note ? ' · ' + esc(e.note) : ''}</span></div><div class="rt"><b>${inr(parseFloat(e.amount) || 0)}</b></div><div class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></div>`;
         L.appendChild(r);
       });
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) B.innerHTML = '<div class="empty">Add members first to split expenses.</div>';
       mem.forEach(k => {
-        const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - share;
+        const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), share = shareOf(k, total), net = paid - share;
         const chip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
         const r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="av">${esc((groupMembers[k].name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(groupMembers[k].name)}</b><span>Paid ${inr(paid)} · Share ${inr(share)}</span></div><div class="rt">${chip}</div>`;
+        r.innerHTML = `<div class="av">${esc((groupMembers[k].name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(groupMembers[k].name)}</b><span>${payN(groupMembers[k])} paying · Paid ${inr(paid)} · Share ${inr(share)}</span></div><div class="rt">${chip}</div>`;
         B.appendChild(r);
       });
     }
@@ -1258,13 +1265,13 @@
       Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: 'Pending', date: '' });
       Object.keys(monthPayments).forEach(k => { if (rows[k]) rows[k] = Object.assign({}, rows[k], monthPayments[k]); });
       const ids = Object.keys(rows), n = ids.length;
-      const eids = Object.keys(expenses), etotal = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? etotal / n : 0;
+      const eids = Object.keys(expenses), etotal = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = perPerson(etotal), shareFor = (id) => shareOf(id, etotal);
       const spent = (id) => eids.reduce((t, k) => t + (expenses[k].paidBy === id ? (parseFloat(expenses[k].amount) || 0) : 0), 0);
       const raw = document.getElementById('display-party-date').dataset.raw || '';
       const host = document.getElementById('display-party-host').innerText, loc = document.getElementById('display-party-loc').innerText;
       const gp = parties[PID] ? parties[PID].name : '', pn = document.getElementById('gname').innerText;
       const head = `*🎉 ${pn || gp}${pn && gp ? ' · ' + gp : ''}*\n` + (raw ? `📅 ${fmtDate(raw)}\n` : '') + (loc && loc !== '—' ? `📍 ${loc}\n` : '') + (host && host !== '—' ? `🏠 Host: ${host}\n` : '');
-      return { rows, ids, n, eids, etotal, share, spent, head };
+      return { rows, ids, n, eids, etotal, share, shareFor, spent, head };
     }
     window.shareSummary = () => {
       const d = waData(); let paid = 0, cnt = 0, L = 0, G = 0, K = 0;
@@ -1274,19 +1281,19 @@
       t += `\n\n🎉 Joining: ${S.yes} · ❌ Not joining: ${S.no} · ❓ Not sure: ${S.maybe}`;
       if (S.people) t += `\n👥 ${S.people} people (👩 ${S.l.t} · 👨 ${S.g.t} · 🧒 ${S.k.t})\n🟢 Veg ${S.veg} · 🟡 Egg ${S.eg} · 🔴 Non-veg ${S.nv}`;
       if (d.eids.length) {
-        t += `\n\n🧾 Expenses ${inr(d.etotal)} · each share ${inr(d.share)}`;
-        d.ids.forEach(k => { const net = d.spent(k) - d.share, nm = d.rows[k].name; if (net > 0.005) t += `\n• ${nm} gets back ${inr(net)}`; else if (net < -0.005) t += `\n• ${nm} owes ${inr(-net)}`; });
+        t += `\n\n🧾 Expenses ${inr(d.etotal)} · per person ${inr(d.share)}`;
+        d.ids.forEach(k => { const net = d.spent(k) - d.shareFor(k), nm = d.rows[k].name; if (net > 0.005) t += `\n• ${nm} gets back ${inr(net)}`; else if (net < -0.005) t += `\n• ${nm} owes ${inr(-net)}`; });
       }
       waOpen('', t + '\n\n– Meet Treat');
     };
     window.waMember = (id) => {
       const m = groupMembers[id]; if (!m) return;
-      const d = waData(), r = d.rows[id] || {}, ok = r.status === 'Paid', net = d.spent(id) - d.share;
+      const d = waData(), r = d.rows[id] || {}, ok = r.status === 'Paid', net = d.spent(id) - d.shareFor(id);
       let t = `Hi ${(m.name || '').split(' ')[0]}! 👋\n` + d.head + `\n💰 Your amount: ${inr(parseFloat(r.amount) || 0)} – ${ok ? '✅ Paid' + (r.date ? ' on ' + fmtDate(r.date) : '') : '⏳ Waiting'}`;
       if (famText(m)) t += `\n👨‍👩‍👧 Family: ${famText(m)}`;
       const md = Object.keys(dishes).filter(k => dishes[k].family === id).map(k => dishes[k].name);
       if (md.length) t += `\n🍽️ You are bringing: ${md.join(', ')}`;
-      if (d.eids.length) t += `\n🧾 Expenses: you paid ${inr(d.spent(id))}, your share ${inr(d.share)} → ` + (net > 0.005 ? `you get back ${inr(net)}` : (net < -0.005 ? `you owe ${inr(-net)}` : 'settled'));
+      if (d.eids.length) t += `\n🧾 Expenses: you paid ${inr(d.spent(id))}, your share ${inr(d.shareFor(id))} → ` + (net > 0.005 ? `you get back ${inr(net)}` : (net < -0.005 ? `you owe ${inr(-net)}` : 'settled'));
       waOpen(waNum(m.phone), t + '\n\nThank you! 🙏');
     };
 
@@ -1512,11 +1519,11 @@
     });
     document.getElementById('expShare').addEventListener('click', () => {
       const mem = Object.keys(groupMembers), n = mem.length, ids = Object.keys(expenses); if (!ids.length) return alert('No expenses to share.');
-      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0;
+      const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = perPerson(total), P = payTotal();
       const items = ids.sort((a, b) => String(expenses[a].date || '').localeCompare(String(expenses[b].date || ''))).map(k => { const e = expenses[k], w = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : ''; return `• ${e.item} – ${inr(parseFloat(e.amount) || 0)}${w ? ' (' + w + ')' : ''}`; });
-      const bal = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - share, nm = groupMembers[k].name;
+      const bal = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - shareOf(k, total), nm = groupMembers[k].name;
         return net > 0.005 ? `🟢 ${nm} gets back ${inr(net)}` : (net < -0.005 ? `🔴 ${nm} owes ${inr(-net)}` : `⚪ ${nm} settled`); });
-      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${n} member${n === 1 ? '' : 's'}\nEach share *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who owes whom*\n${bal.join('\n')}` + SIGN);
+      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${P} paying ${P === 1 ? 'person' : 'people'} (kids under ${KID_FREE_UNDER} free)\nPer person *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who owes whom*\n${bal.join('\n')}` + SIGN);
     });
     window.shareFood = () => {
       const fm = foodMode(), h = headcount(), L = catList(), p = parties[PID] || {}; let body = '';
@@ -1539,8 +1546,8 @@
       const joining = mem.filter(k => rsvpOf(groupMembers[k]) === 'yes').length;
       let due = 0, paid = 0, paidN = 0; const pend = [];
       mem.forEach(k => { const m = groupMembers[k], r = monthPayments[k] || {}, a = parseFloat(r.amount != null ? r.amount : m.amount) || 0; due += a; if (r.status === 'Paid') { paid += a; paidN++; } else pend.push(m.name); });
-      const eids = Object.keys(expenses), total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = n ? total / n : 0, back = [], owe = [];
-      mem.forEach(k => { const pd = eids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = pd - share; if (net > 0.005) back.push(groupMembers[k].name + ' ' + inr(net)); else if (net < -0.005) owe.push(groupMembers[k].name + ' ' + inr(-net)); });
+      const eids = Object.keys(expenses), total = eids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = perPerson(total), back = [], owe = [];
+      mem.forEach(k => { const pd = eids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = pd - shareOf(k, total); if (net > 0.005) back.push(groupMembers[k].name + ' ' + inr(net)); else if (net < -0.005) owe.push(groupMembers[k].name + ' ' + inr(-net)); });
       const fm = foodMode(), L = catList(); let items = 0, done = 0, rows = [];
       if (fm === 'potluck') { const ids = sortedDishes(); rows = L.map(c => [c, ids.filter(k => dishes[k].cat === c.id).map(k => { items++; const ok = !!groupMembers[dishes[k].family]; if (ok) done++; return { n: dishes[k].name, ok, v: !!dishes[k].veg }; })]); }
       else { const ids = Object.keys(menu).sort(menuCmp); rows = L.map(c => [c, ids.filter(k => menu[k].cat === c.id).map(k => { items++; if (menu[k].ok) done++; return { n: menu[k].name, ok: !!menu[k].ok, v: menu[k].veg !== false }; })]); }
@@ -1555,7 +1562,7 @@
         `<div class="sc"><div class="t">Party</div><div class="sr"><span>Date</span><span>${d.raw ? esc(fmtDate(d.raw)) : '—'}</span></div><div class="sr"><span>Venue</span><span>${ls ? esc(d.loc) : '—'}</span></div>${hs ? `<div class="sr"><span>Host</span><span>${esc(d.host)}</span></div>` : ''}</div>`
         + `<div class="sc"><div class="t">Guests <small>${d.joining} of ${d.n} members joining</small></div><div class="sk3"><div class="sk c3"><b>${d.h.l}/${d.h.g}/${d.h.k}</b><small>👩/👨/🧒</small></div><div class="sk c1"><b>${d.h.l + d.h.g + d.h.k}</b><small>guests</small></div><div class="sk c4"><b>${d.h.vg} / ${d.h.eg} / ${d.h.nv}</b><small>Veg / Egg / Non-veg</small></div></div></div>`
         + `<div class="sc"><div class="t">Payments <small>${d.paidN} of ${d.n} paid</small></div><div class="sr"><span>Collected</span><span>${inr(d.paid)} of ${inr(d.due)}</span></div><div class="pgb"><i style="width:${d.due ? Math.min(100, Math.round(d.paid / d.due * 100)) : 0}%"></i></div></div>`
-        + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk c2"><b>${inr(d.total)}</b><small>total</small></div><div class="sk c1"><b>${inr(d.share)}</b><small>each share</small></div><div class="sk c5"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
+        + `<div class="sc"><div class="t">Expenses <small>${d.eids.length} item${d.eids.length === 1 ? '' : 's'}</small></div><div class="sk3"><div class="sk c2"><b>${inr(d.total)}</b><small>total</small></div><div class="sk c1"><b>${inr(d.share)}</b><small>per person</small></div><div class="sk c5"><b>${d.owe.length} owe</b><small>members</small></div></div>${d.back.length ? `<div class="ln">Gets back: <b>${esc(d.back.join(', '))}</b></div>` : ''}${d.owe.length ? `<div class="ln">Owes: <b>${esc(d.owe.join(', '))}</b></div>` : ''}</div>`
         + `<div class="sc"><div class="t">Food <small>${fl}${hn ? ' · ' + esc(hn) : ''} · ${d.items} item${d.items === 1 ? '' : 's'}${d.items ? ' · ' + d.done + (d.fm === 'potluck' ? ' taken' : ' confirmed') : ''}</small></div>${vKey(d.fm === 'potluck' ? 'taken' : 'confirmed')}${d.rows.map((r, i) => `<div class="mg" style="--mc:${['#f59e0b', '#1b9a94', '#6366f1', '#16a34a', '#0ea5e9', '#ef4444'][i % 6]}"><div class="mh"><span>${esc(r[0].e + ' ' + r[0].name)}</span><small>${r[1].length} item${r[1].length === 1 ? '' : 's'}</small></div><div class="mi">${r[1].length ? r[1].map(x => vTile(x.n, x.v, x.ok)).join('') : '<span class="muted">–</span>'}</div></div>`).join('')}</div>`;
     }
     document.getElementById('sumShare').addEventListener('click', () => {
@@ -1563,7 +1570,7 @@
       let t = partyHead() + (hs ? '\n🧑‍🍳 Host: ' + d.host : '');
       t += `\n\n👥 *Guests*\nJoining: ${d.joining} of ${d.n} members · ${d.h.l + d.h.g + d.h.k} guests\n👩/👨/🧒 *${d.h.l}/${d.h.g}/${d.h.k}* · Veg *${d.h.vg}* · Egg *${d.h.eg}* · Non-veg *${d.h.nv}*`;
       t += `\n\n💰 *Payments*\nCollected *${inr(d.paid)}* of ${inr(d.due)} (${d.paidN} of ${d.n} paid)`;
-      if (d.eids.length) t += `\n\n🧾 *Expenses*\nTotal *${inr(d.total)}* · each share *${inr(d.share)}*` + (d.back.length ? '\nGets back: ' + d.back.join(', ') : '') + (d.owe.length ? '\nOwes: ' + d.owe.join(', ') : '');
+      if (d.eids.length) t += `\n\n🧾 *Expenses*\nTotal *${inr(d.total)}* · per person *${inr(d.share)}*` + (d.back.length ? '\nGets back: ' + d.back.join(', ') : '') + (d.owe.length ? '\nOwes: ' + d.owe.join(', ') : '');
       if (d.items) t += `\n\n🍽️ *Food* (${fl})\n` + d.rows.filter(r => r[1].length).map(r => r[0].e + ' ' + r[0].name + ': ' + r[1].map(x => x.n + (x.ok ? ' ✓' : '')).join(', ')).join('\n');
       waShare(t + SIGN);
     });
