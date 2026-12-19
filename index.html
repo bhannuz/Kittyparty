@@ -252,7 +252,9 @@
     .mt th{font-size:11.5px;color:var(--soft);font-weight:800;text-align:center;padding:6px 3px;border-bottom:1.5px solid var(--line);white-space:nowrap}
     .mt td{padding:7px 2px;text-align:center;border-top:1px solid var(--line);font-weight:700;white-space:nowrap}
     .mt th:first-child,.mt td.nm{text-align:left}
+    #payments-tbody .mt th:first-child{text-align:center}
     .mt td.nm{max-width:84px;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+    .mt td.sq{color:var(--soft);font-size:11px;padding-right:4px!important}#payments-tbody .mt th:nth-child(2){text-align:left}#payments-tbody .mt th:first-child{text-align:center}.mt td.fc{color:var(--pri)}
     .mt tr.tap{cursor:pointer}.mt tr.tap:hover{background:var(--pri-soft)}
     .mt .chip{padding:1px 7px;font-size:11px}
     .mt i{font-style:normal;color:#c2410c;font-size:11px;margin-left:2px;font-weight:800}
@@ -781,7 +783,7 @@
       const rows = {};
       Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: "Pending", date: "" });
       Object.keys(monthPayments).forEach(k => rows[k] = Object.assign({}, rows[k] || {}, monthPayments[k]));
-      const ids = Object.keys(rows), can = document.body.classList.contains('edit'), upi = (parties[PID] || {}).upi;
+      const sq = seqMap(), ids = Object.keys(rows).sort((a, b) => (sq[a] || 1e9) - (sq[b] || 1e9)), can = document.body.classList.contains('edit'), upi = (parties[PID] || {}).upi;
       const keep = ids.filter(k => {
         const r = rows[k], m = groupMembers[k] || {}, x = split(m), nv = x.l.nv + x.g.nv + x.k.nv, ppl = x.l.t + x.g.t + x.k.t;
         if (mf.q && !String(r.name || '').toLowerCase().includes(mf.q)) return false;
@@ -796,17 +798,17 @@
         box.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
         if (!window.__membersOpened && can) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
       } else {
-        let sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sN = 0, body = '';
+        let sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sN = 0, sF = 0, body = '';
         const n0 = (v) => v || '–';
         keep.forEach(k => {
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += (r.status === 'Paid' ? amt : 0);
-          if (rs === 'yes') { sJ++; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
-          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="nm">${esc(r.name)}${famSub(m)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
+          if (rs === 'yes') { sJ++; sF += x.l.t + x.g.t + x.k.t; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
+          body += `<tr data-k="${esc(k)}"${m ? ' class="tap"' : ''}><td class="sq">${sq[k] || '–'}</td><td class="nm">${esc(r.name)}${famSub(m)}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td>${{ yes: '✅', no: '❌', maybe: '❓' }[rs]}</td><td class="fc">${famCount(m) || '–'}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="6" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td>${sJ}/${keep.length}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · totals count joining families · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="8" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total</td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td>${sJ}/${keep.length}</td><td class="fc">${sF}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>Paid</th><th>Split</th><th>Join</th><th>👪</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · 👪 = total family members · totals count joining families · tap a row for details</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const tr = e.target.closest('tr[data-k]'); if (tr && groupMembers[tr.dataset.k]) window.showMember(tr.dataset.k);
@@ -820,12 +822,12 @@
     onValue(gref('group_members'), (snap) => {
       groupMembers = snap.val() || {};
       const list = document.getElementById('members-list'); list.innerHTML = "";
-      const keys = Object.keys(groupMembers);
+      const sq = seqMap(), keys = Object.keys(groupMembers).sort((a, b) => sq[a] - sq[b]);
       if (!keys.length) list.innerHTML = '<div class="empty">No members yet. Tap “Add member”.</div>';
       keys.forEach(k => {
         const m = groupMembers[k], row = document.createElement('div'); row.className = "p";
         row.innerHTML = `<div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div>
-          <div class="g"><b>${esc(m.name)}</b><span>${esc(m.phone || 'No phone')} · ₹${(parseFloat(m.amount) || 0).toLocaleString('en-IN')}</span></div>
+          <div class="g"><b>${sq[k]}. ${esc(m.name)}</b><span>${esc(m.phone || 'No phone')} · ₹${(parseFloat(m.amount) || 0).toLocaleString('en-IN')}${famCount(m) ? ' · 👪 ' + famCount(m) : ''}</span></div>
           <div class="acts"><button class="ic" aria-label="Edit ${esc(m.name)}" data-k="${esc(k)}" onclick="window.editMember(this.dataset.k)">✏️</button><button class="ic" aria-label="Delete ${esc(m.name)}" data-k="${esc(k)}" onclick="window.deleteMember(this.dataset.k)">🗑️</button></div>`;
         list.appendChild(row);
       });
@@ -834,6 +836,9 @@
 
     const cleanPhone = (v) => String(v || '').replace(/[\s\-().]/g, '');
     const cnt = (id) => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
+    const seqMap = () => { const o = {}; Object.keys(groupMembers).forEach((k, i) => { const v = parseInt(groupMembers[k] && groupMembers[k].seq, 10); o[k] = v > 0 ? v : i + 1; }); return o; };
+    const nextSeq = () => Math.max(0, ...Object.values(seqMap())) + 1;
+    const famCount = (m) => { const x = split(m); return x.l.t + x.g.t + x.k.t; };
     const rsvpOf = (m) => (m && m.rsvp === 'no') ? 'no' : ((m && m.rsvp === 'maybe') ? 'maybe' : 'yes');
     const split = (m) => { const o = {}; [['l', 'ladies'], ['g', 'gents'], ['k', 'kids']].forEach(([c, f]) => { const t = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, t); o[c] = { t, nv, v: t - nv }; }); return o; };
     const famRaw = (m) => { const x = split(m); return (x.l.t + x.g.t + x.k.t) ? `👩 ${x.l.t} · 👨 ${x.g.t} · 🧒 ${x.k.t}` : ''; };
@@ -941,7 +946,7 @@
       { const ex = payload.rsvp, cm = payload.ladies + payload.gents + payload.kids; payload.rsvp = cm > 0 ? (ex === 'maybe' ? 'maybe' : 'yes') : (mmP.length ? 'no' : ex); }
       for (const [t, n, l] of [['ladies', 'ladiesNV', 'Ladies'], ['gents', 'gentsNV', 'Gents'], ['kids', 'kidsNV', 'Kids']]) if (payload[n] > payload[t]) return alert(l + ': non-veg can’t be more than the total.');
       if (payload.phone && !/^\+?\d{10,15}$/.test(payload.phone)) return alert("Enter a valid mobile number (10 digits), or leave it empty.");
-      (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), payload)).then(window.closeMemberModal).catch(fail);
+      (id ? update(gref(`group_members/${id}`), payload) : push(gref('group_members'), Object.assign(payload, { seq: nextSeq() }))).then(window.closeMemberModal).catch(fail);
     });
 
     window.handleMonthChange = function(selectedMonth) {
@@ -1208,7 +1213,7 @@
       const src = gatherings().find(g => g.id === document.getElementById('npCopy').value);
       try {
         const gid = push(dref('gatherings')).key, members = {};
-        if (src) Object.values(src.members).forEach(m => { const k = push(dref(`g/${gid}/group_members`)).key; members[k] = { name: m.name || '', phone: m.phone || '', amount: m.amount || 0, ladies: m.ladies || 0, gents: m.gents || 0, kids: m.kids || 0 }; });
+        if (src) Object.values(src.members).forEach((m, i) => { const k = push(dref(`g/${gid}/group_members`)).key; members[k] = { seq: i + 1, name: m.name || '', phone: m.phone || '', amount: m.amount || 0, ladies: m.ladies || 0, gents: m.gents || 0, kids: m.kids || 0 }; });
         const data = { months: { event: { party_info: { host: v('npHost'), date: v('npDate'), location: v('npLoc') } } } };
         if (Object.keys(members).length) data.group_members = members;
         await set(dref(`g/${gid}`), data);
