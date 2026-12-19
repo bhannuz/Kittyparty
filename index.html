@@ -257,11 +257,16 @@
     .mt td.sq{color:var(--soft);font-size:11px;padding-right:4px!important}#payments-tbody .mt th:nth-child(2){text-align:left}#payments-tbody .mt th:first-child{text-align:center}.mt td.fc{color:var(--pri)}
     #payments-tbody .mt tbody tr[data-k]{border-left:3px solid #128c4a}
     #payments-tbody .mt tr.rs-no{border-left-color:var(--danger)}#payments-tbody .mt tr.rs-maybe{border-left-color:var(--wait)}
-    #payments-tbody .mt tr.rs-no td{opacity:.6}#payments-tbody .mt tr.rs-no td.nm b.n{text-decoration:line-through}
-    #payments-tbody .mt tr.open td{background:var(--pri-soft)}
+    #payments-tbody .mt tr.rs-yes>td{background:rgba(18,140,74,.12)}
+    #payments-tbody .mt tr.rs-no>td{background:rgba(214,69,80,.13)}
+    #payments-tbody .mt tr.rs-maybe>td{background:rgba(242,168,40,.16)}
+    #payments-tbody .mt tr.rs-no td.nm b.n{text-decoration:line-through;opacity:.75}
+    .mt .nmw{display:flex;align-items:center;gap:6px}.mt .nmt{min-width:0;display:block;overflow:hidden;text-overflow:ellipsis}
+    .mt .fb{flex:none;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--soft)}
+    #payments-tbody .mt tr.open>td{box-shadow:inset 0 1.5px 0 var(--pri),inset 0 -1.5px 0 var(--pri)}
     .mt td.nm .st{display:block;font-size:10px;font-weight:800}.mt td.nm .st.no{color:var(--danger)}.mt td.nm .st.maybe{color:var(--wait)}
     .mt td.nm .cv{display:inline-block;font-size:10px;color:var(--soft);margin-right:3px;transition:transform .15s}.mt tr.open td.nm .cv{transform:rotate(90deg)}
-    #payments-tbody .mt td.nm{max-width:110px}
+    #payments-tbody .mt td.nm{max-width:160px}
     .mt tr.fx>td{padding:8px 10px 10px!important;text-align:left;background:var(--pri-soft);white-space:normal}
     .fx .fh2{font-size:11px;color:var(--soft);font-weight:800;margin-bottom:4px}
     .fx .pp{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}
@@ -818,12 +823,12 @@
           sA += (r.status === 'Paid' ? amt : 0);
           if (rs === 'yes') { sJ++; sF += x.l.t + x.g.t + x.k.t; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sN += nv; }
           const stTxt = rs === 'no' ? '<span class="st no">Not joining</span>' : (rs === 'maybe' ? '<span class="st maybe">Not sure</span>' : ''), isOpen = window.__famOpen === k;
-          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${sq[k] || '–'}</td><td class="nm">${m ? '<span class="cv">▶</span>' : ''}<b class="n">${esc(r.name)}</b>${famSub(m)}${stTxt}</td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td>${inr(share)}</td><td class="fc">${famCount(m) || '–'}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
-          if (isOpen && m) body += `<tr class="fx"><td colspan="7">${famPanel(k, m, rs)}</td></tr>`;
+          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${sq[k] || '–'}</td><td class="nm"><div class="nmw"><span class="nmt"><b class="n">${esc(r.name)}</b>${famSub(m)}${stTxt}</span>${famCount(m) ? `<span class="fb">👪 ${famCount(m)}</span>` : ''}</div></td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b> / <b style="color:#d64550">${nv}</b></td></tr>`;
+          if (isOpen && m) body += `<tr class="fx"><td colspan="5">${famPanel(k, m, rs)}</td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="7" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining</span></td><td>₹${sA.toLocaleString('en-IN')}</td><td>${inr(share * keep.length)}</td><td class="fc">${sF}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>Paid</th><th>Split</th><th>👪</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a name to see family · 👪 = family count · green bar = joining, red = not joining, amber = not sure · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="5" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining</span></td><td>₹${sA.toLocaleString('en-IN')}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>Paid</th><th>👩/👨/🧒</th><th>🟢/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure · tap a row for details</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const ab = e.target.closest('[data-act]'); if (ab) { const k = ab.dataset.k; return ab.dataset.act === 'edit' ? window.editMember(k) : window.showMember(k); }
