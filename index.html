@@ -818,19 +818,19 @@
         box.innerHTML = '<div class="empty">No members yet. Tap “+ Add member” above to start. 🐱</div>';
         if (!window.__membersOpened && can) { window.__membersOpened = true; document.getElementById('view-payments').open = true; }
       } else {
-        let sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sE = 0, sN = 0, sF = 0, body = '';
+        let rn = 0, sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sE = 0, sN = 0, sF = 0, body = '';
         const n0 = (v) => v || '–';
         keep.forEach(k => {
           const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), x = split(m), v = x.l.v + x.g.v + x.k.v, eg = x.l.eg + x.g.eg + x.k.eg, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += (r.status === 'Paid' ? amt : 0);
           if (rs === 'yes') { sJ++; sF += x.l.t + x.g.t + x.k.t; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sE += eg; sN += nv; }
           const stTxt = rs === 'no' ? '<span class="st no">Not joining</span>' : (rs === 'maybe' ? '<span class="st maybe">Not sure</span>' : ''), isOpen = window.__famOpen === k;
-          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${sq[k] || '–'}</td><td class="nm"><div class="nmw"><span class="nmt"><b class="n">${esc(r.name)}</b></span>${famCount(m) ? `<span class="fb">👪 ${famCount(m)}</span>` : ''}</div></td><td class="pd">${r.status === 'Paid' ? '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b>/<b style="color:#c98a00">${eg}</b>/<b style="color:#d64550">${nv}</b></td></tr>`;
-          if (isOpen && m) body += `<tr class="fx"><td colspan="5">${famPanel(k, m, rs)}</td></tr>`;
+          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${++rn}</td><td class="nm"><div class="nmw"><span class="nmt"><b class="n">${esc(r.name)}</b></span>${famCount(m) ? `<span class="fb">👪 ${famCount(m)}</span>` : ''}</div></td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b>/<b style="color:#c98a00">${eg}</b>/<b style="color:#d64550">${nv}</b></td></tr>`;
+          if (isOpen && m) body += `<tr class="fx"><td colspan="4">${famPanel(k, m, rs)}</td></tr>`;
         });
-        if (!keep.length) body = '<tr><td colspan="5" class="empty">No members match these filters.</td></tr>';
-        const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining</span></td><td>₹${sA.toLocaleString('en-IN')}</td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sE}/${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>Paid</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure · tap a row for details</div>`;
+        if (!keep.length) body = '<tr><td colspan="4" class="empty">No members match these filters.</td></tr>';
+        const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining</span></td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sE}/${sN}</td></tr></tfoot>` : '';
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure · tap a row for details</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const ab = e.target.closest('[data-act]'); if (ab) { const k = ab.dataset.k; return ab.dataset.act === 'edit' ? window.editMember(k) : window.showMember(k); }
@@ -869,6 +869,14 @@
     const payTotal = () => Object.keys(groupMembers).reduce((t, k) => t + payN(groupMembers[k]), 0);
     const perPerson = (total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total / P : (n ? total / n : 0); };
     const shareOf = (id, total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total * payN(groupMembers[id]) / P : (n ? total / n : 0); };
+    const settlements = () => {
+      const ids = Object.keys(expenses), total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0);
+      const bal = Object.keys(groupMembers).map(k => ({ k, net: ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0) - shareOf(k, total) }));
+      const dr = bal.filter(b => b.net < -0.5).map(b => ({ k: b.k, a: -b.net })).sort((a, b) => b.a - a.a), cr = bal.filter(b => b.net > 0.5).map(b => ({ k: b.k, a: b.net })).sort((a, b) => b.a - a.a), out = [];
+      let i = 0, j = 0;
+      while (i < dr.length && j < cr.length) { const x = Math.min(dr[i].a, cr[j].a); if (x > 0.5) out.push({ from: dr[i].k, to: cr[j].k, amt: x }); dr[i].a -= x; cr[j].a -= x; if (dr[i].a < 0.5) i++; if (cr[j].a < 0.5) j++; }
+      return out;
+    };
     const rsvpOf = (m) => (m && m.rsvp === 'no') ? 'no' : ((m && m.rsvp === 'maybe') ? 'maybe' : 'yes');
     const split = (m) => { const o = {}; [['l', 'ladies'], ['g', 'gents'], ['k', 'kids']].forEach(([c, f]) => { const t = (m && m[f]) || 0, nv = Math.min((m && m[f + 'NV']) || 0, t); const eg = Math.min((m && m[f + 'EG']) || 0, t - nv); o[c] = { t, nv, eg, v: t - nv - eg }; }); return o; };
     const famRaw = (m) => { const x = split(m); return (x.l.t + x.g.t + x.k.t) ? `👩 ${x.l.t} · 👨 ${x.g.t} · 🧒 ${x.k.t}` : ''; };
@@ -1164,14 +1172,11 @@
         L.appendChild(r);
       });
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
-      if (!n) B.innerHTML = '<div class="empty">Add members first to split expenses.</div>';
-      mem.forEach(k => {
-        const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), share = shareOf(k, total), net = paid - share;
-        const chip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
-        const r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="av">${esc((groupMembers[k].name || '?').charAt(0).toUpperCase())}</div><div class="g"><b>${esc(groupMembers[k].name)}</b><span>${payN(groupMembers[k])} paying · Paid ${inr(paid)} · Share ${inr(share)}</span></div><div class="rt">${chip}</div>`;
-        B.appendChild(r);
-      });
+      if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
+      const nm = (k) => esc((groupMembers[k] || {}).name || '—'), tr = settlements();
+      const t1 = tr.length ? tr.map(x => `<tr><td class="nm">${nm(x.from)}</td><td class="nm">${nm(x.to)}</td><td><b>${inr(x.amt)}</b></td></tr>`).join('') : '<tr><td colspan="3" class="empty">All settled 🎉</td></tr>';
+      const t2 = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sh = shareOf(k, total), net = paid - sh; return `<tr><td class="nm">${nm(k)}</td><td>${payN(groupMembers[k])}</td><td>${inr(paid)}</td><td>${inr(sh)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${net > 0.005 ? '+' : (net < -0.005 ? '−' : '')}${inr(Math.abs(net))}</b></td></tr>`; }).join('');
+      B.innerHTML = `<div style="grid-column:1/-1"><div style="color:var(--soft);font-size:12px;font-weight:800;margin:0 0 4px">Who pays whom</div><div class="tw"><table class="mt"><thead><tr><th>Who pays</th><th>Pays to</th><th>Amount</th></tr></thead><tbody>${t1}</tbody></table></div><div style="color:var(--soft);font-size:12px;font-weight:800;margin:12px 0 4px">Balances</div><div class="tw"><table class="mt"><thead><tr><th>Member</th><th>Paying</th><th>Paid</th><th>Share</th><th>Balance</th></tr></thead><tbody>${t2}</tbody></table></div></div>`;
     }
     window.openExpModal = function(id) {
       const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
@@ -1282,7 +1287,7 @@
       if (S.people) t += `\n👥 ${S.people} people (👩 ${S.l.t} · 👨 ${S.g.t} · 🧒 ${S.k.t})\n🟢 Veg ${S.veg} · 🟡 Egg ${S.eg} · 🔴 Non-veg ${S.nv}`;
       if (d.eids.length) {
         t += `\n\n🧾 Expenses ${inr(d.etotal)} · per person ${inr(d.share)}`;
-        d.ids.forEach(k => { const net = d.spent(k) - d.shareFor(k), nm = d.rows[k].name; if (net > 0.005) t += `\n• ${nm} gets back ${inr(net)}`; else if (net < -0.005) t += `\n• ${nm} owes ${inr(-net)}`; });
+        settlements().forEach(x => { t += `\n• ${(groupMembers[x.from] || {}).name} → ${(groupMembers[x.to] || {}).name}: ${inr(x.amt)}`; });
       }
       waOpen('', t + '\n\n– Meet Treat');
     };
@@ -1521,9 +1526,8 @@
       const mem = Object.keys(groupMembers), n = mem.length, ids = Object.keys(expenses); if (!ids.length) return alert('No expenses to share.');
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = perPerson(total), P = payTotal();
       const items = ids.sort((a, b) => String(expenses[a].date || '').localeCompare(String(expenses[b].date || ''))).map(k => { const e = expenses[k], w = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : ''; return `• ${e.item} – ${inr(parseFloat(e.amount) || 0)}${w ? ' (' + w + ')' : ''}`; });
-      const bal = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), net = paid - shareOf(k, total), nm = groupMembers[k].name;
-        return net > 0.005 ? `🟢 ${nm} gets back ${inr(net)}` : (net < -0.005 ? `🔴 ${nm} owes ${inr(-net)}` : `⚪ ${nm} settled`); });
-      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${P} paying ${P === 1 ? 'person' : 'people'} (kids under ${KID_FREE_UNDER} free)\nPer person *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who owes whom*\n${bal.join('\n')}` + SIGN);
+      const bal = settlements().map(x => `• ${(groupMembers[x.from] || {}).name} → ${(groupMembers[x.to] || {}).name}: ${inr(x.amt)}`); if (!bal.length) bal.push('✅ All settled');
+      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${P} paying ${P === 1 ? 'person' : 'people'} (kids under ${KID_FREE_UNDER} free)\nPer person *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who pays whom*\n${bal.join('\n')}` + SIGN);
     });
     window.shareFood = () => {
       const fm = foodMode(), h = headcount(), L = catList(), p = parties[PID] || {}; let body = '';
