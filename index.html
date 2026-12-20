@@ -188,6 +188,11 @@
     #view-payments>*:not(summary){margin-left:6px!important;margin-right:6px!important}
     #view-payments .card{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
     #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
+    #view-payments>summary{gap:8px}#view-payments .mttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view-payments .mttl small{font-weight:700;color:var(--soft);font-size:12px;margin-left:4px}
+    #view-payments .mact{display:flex;gap:6px;flex:none}#view-payments .mact .sbtn{padding:5px 11px;font-size:12.5px}
+    #view-payments .mflt{flex-wrap:nowrap;gap:6px}#view-payments .mflt .fdd{flex:none}#view-payments .mflt .fb{padding:5px 10px}
+    #view-payments .mflt input{display:block!important;flex:1 1 0;min-width:0;order:0;padding:4px 8px;height:30px;font-size:16px!important}
+    #view-payments .mflt .ib{width:30px;height:30px}
     #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
     .mt tfoot td{border-top:2px solid var(--pri)!important;background:var(--pri-soft);font-weight:800!important}
     .fit .fv{flex:none;width:34px;height:34px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;padding:0;font-size:15px}.fit .qb2{flex:none;height:34px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:13px;padding:0 12px;cursor:pointer}
@@ -396,16 +401,15 @@
     </section>
 
     <!-- PAYMENTS -->
-    <details id="view-payments" class="pane acc on"><summary>👥 Members &amp; payments</summary>
+    <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members &amp; payments <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()">+ Add</button></span></summary>
       <div class="card">
-        <div class="sbar"><span class="muted">Tap a row for details</span><span style="display:flex;gap:6px;flex:none"><button class="sbtn" onclick="window.openPayList()">💳 Pay</button><button class="sbtn" onclick="window.openMemberModal()">+ Add member</button></span></div>
         <div class="mflt">
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
           <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="eg">🟡 Contains egg</option><option value="veg">🟢 Veg only</option></select>
           <div class="fdd"><button type="button" class="tbtn fb" id="mFBtn" aria-haspopup="true">⚙ Filter <span id="mFCnt"></span> ▾</button><div class="fpn" id="mChips"></div></div>
-          <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search">🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
+          <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search" hidden>🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
         </div>
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
@@ -804,6 +808,7 @@
       Object.keys(groupMembers).forEach(k => rows[k] = { name: groupMembers[k].name, amount: groupMembers[k].amount || 0, status: "Pending", date: "" });
       Object.keys(monthPayments).forEach(k => rows[k] = Object.assign({}, rows[k] || {}, monthPayments[k]));
       const sq = seqMap(), ids = Object.keys(rows).sort((a, b) => (sq[a] || 1e9) - (sq[b] || 1e9)), can = document.body.classList.contains('edit'), upi = (parties[PID] || {}).upi;
+      const jc = document.getElementById('mJoinCnt'); if (jc) jc.textContent = ids.length ? ids.filter(k => rsvpOf(groupMembers[k]) === 'yes').length + ' joining' : '';
       const keep = ids.filter(k => {
         const r = rows[k], m = groupMembers[k] || {}, x = split(m), nv = x.l.nv + x.g.nv + x.k.nv, eg = x.l.eg + x.g.eg + x.k.eg, ppl = x.l.t + x.g.t + x.k.t;
         if (mf.q && !String(r.name || '').toLowerCase().includes(mf.q)) return false;
@@ -829,7 +834,7 @@
         });
         if (!keep.length) body = '<tr><td colspan="4" class="empty">No members match these filters.</td></tr>';
         const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining</span></td><td class="fd">${sL}/${sG}/${sK}</td><td class="fd">${sV}/${sE}/${sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure · tap a row for details</div>`;
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const ab = e.target.closest('[data-act]'); if (ab) { const k = ab.dataset.k; return ab.dataset.act === 'edit' ? window.editMember(k) : window.showMember(k); }
