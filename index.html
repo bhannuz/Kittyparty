@@ -189,8 +189,8 @@
     #view-payments .card{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
     #view-payments .sbar{margin:0 0 4px!important}#view-payments .mflt{margin:0 0 4px!important}
     #view-payments>summary{gap:8px}#view-payments .mttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view-payments .mttl small{font-weight:700;color:var(--soft);font-size:12px;margin-left:4px}
-    #view-payments .mact{display:flex;gap:6px;flex:none}#view-payments .mact .sbtn{padding:5px 11px;font-size:12.5px}
-    #view-payments .mflt{flex-wrap:nowrap;gap:6px;position:relative}#view-payments .mflt .fdd{position:static}#view-payments .mflt .fpn{left:0;right:0;width:auto;max-width:100%;box-sizing:border-box}#view-payments .mflt .fpn .fb{flex:0 1 auto;white-space:nowrap}#view-payments .mflt .fdd{flex:none}#view-payments .mflt .fb{padding:5px 10px}
+    #view-payments .mact{display:flex;gap:6px;flex:none}#view-payments .mact .sbtn{padding:5px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;line-height:1}
+    #view-payments .mflt{flex-wrap:nowrap;gap:6px;position:relative}#view-payments .mflt .fdd{position:static}#view-payments .mflt .fpn{left:0;right:auto;width:max-content;min-width:170px;max-width:100%;box-sizing:border-box;flex-direction:column;flex-wrap:nowrap;gap:4px;padding:6px;max-height:60vh;overflow-y:auto}#view-payments .mflt .fpn.open{display:flex}#view-payments .mflt .fpn .fb{width:100%;justify-content:flex-start;text-align:left;white-space:nowrap;padding:7px 10px}#view-payments .mflt .fdd{flex:none}#view-payments .mflt .fb{padding:5px 10px}
     #view-payments .mflt input{display:block!important;flex:1 1 0;min-width:0;order:0;padding:4px 8px;height:30px;font-size:16px!important}
     #view-payments .mflt .ib{width:30px;height:30px}
     #view-payments .mt td{padding:4px 2px!important}#view-payments .mt th{padding:4px 2px!important}#view-payments .mt-note{margin-top:4px!important}
@@ -404,7 +404,7 @@
     </section>
 
     <!-- PAYMENTS -->
-    <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members &amp; payments <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()">+ Add</button></span></summary>
+    <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members &amp; payments <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
       <div class="card">
         <div class="mflt">
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
@@ -922,14 +922,13 @@
       const balChip = net > 0.005 ? `<span class="chip ok">gets back ${inr(net)}</span>` : (net < -0.005 ? `<span class="chip wait">owes ${inr(-net)}</span>` : '<span class="chip ok">settled</span>');
       document.getElementById('detBody').innerHTML = `
         <div class="dh"><div class="av">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(m.name)}</h3><span class="muted">${m.phone ? '📞 ' + esc(m.phone) : 'No phone added'}</span></div></div>
-        <div class="dsec">Details</div>
-        <div class="dbox">
+        <details class="dd"><summary><span>Details · ${{ yes: 'Joining', no: 'Not joining', maybe: 'Not sure' }[rsvpOf(m)]}${people ? ' · 👪 ' + people : ''}</span></summary><div class="in">
           <div class="hrow"><span>Amount to pay</span><b>${inr(parseFloat(m.amount) || 0)}</b></div>
           <div class="hrow"><span>Joining?</span><span class="chip ${rsvpOf(m) === 'yes' ? 'ok' : 'wait'}">${{ yes: 'Joining', no: 'Not joining', maybe: 'Not sure' }[rsvpOf(m)]}</span></div>
           <div class="hrow"><span>Family</span><b>${people ? people + ' · ' + famRaw(m) : '—'}</b></div>
           <div class="hrow"><span>Food</span><b>${foodLine(m)}</b></div>
           ${peopleChips(m)}
-        </div>
+        </div></details>
         <div class="dsec">This payment</div>
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
         ${foodMode() === 'potluck' ? `<div class="dsec">Bringing</div><div class="dbox">${dishHtml}</div>` : ''}
