@@ -285,8 +285,8 @@
     .stp input{width:46px;text-align:center;border:none;border-left:1.5px solid var(--line);border-right:1.5px solid var(--line);border-radius:0;padding:3px 0;font-size:16px;font-weight:800;background:var(--bg);color:var(--ink);-moz-appearance:textfield;margin:0}.stp input::-webkit-outer-spin-button,.stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
     .mstats{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 10px}.mstats:empty{display:none}
     .msr{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.msr .mex{margin-left:auto;display:flex;align-items:center;gap:5px;font-weight:700}.msr .mex input{width:18px;height:18px;margin:0}
-    .mst{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}.ms{border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:center;background:var(--bg)}.ms b{display:block;font-size:15px}.ms small{font-size:10.5px;color:var(--soft);font-weight:700}
-    .ms.t1{background:#efeafd;border-color:#a78bfa}.ms.t3{background:#fff4e2;border-color:#f5b041}.ms.t4{background:#e0f5f2;border-color:#7fd6c8}
+    .mst{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}.ms{border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:center;background:var(--bg);color:var(--ink)}.ms b{display:block;font-size:15px;color:var(--ink)}.ms small{font-size:10.5px;color:var(--soft);font-weight:700}
+    .ms.t1{background:rgba(139,92,246,.20);border-color:#a78bfa}.ms.t3{background:rgba(245,176,65,.22);border-color:#f5b041}.ms.t4{background:rgba(45,212,191,.20);border-color:#2dd4bf}
     #exp-list .mt.xi th,#exp-list .mt.xi td{text-align:left}#exp-list .mt.xi th:nth-child(3),#exp-list .mt.xi td:nth-child(3),#exp-list .mt.xi th:nth-child(4),#exp-list .mt.xi td:nth-child(4){text-align:right}
     #exp-list .mt.xi td.nm{max-width:130px}#exp-list .mt.xi td{white-space:nowrap}#exp-list .mt.xi td.ac1{width:1%;padding-left:2px}#exp-list .mt.xi .ic{padding:2px}
     #exp-list .mt.xi tfoot td{font-weight:800;border-top:2px solid var(--line)}
@@ -419,8 +419,8 @@
     </section>
 
     <!-- PAYMENTS -->
-    <div id="mStats" class="mstats"></div>
-      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members &amp; payments <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
+    <div id="mStats" class="pane on mstats"></div>
+      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
       <div class="card">
         <div class="mflt">
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
@@ -1797,7 +1797,7 @@
   <!-- Navigation Routing Scripts -->
   <script>
     window.switchTab = function(t) {
-      var g = { members: ['view-home', 'view-payments'], expenses: ['view-expenses'], food: ['view-food'], summary: ['view-summary'], codes: ['view-codes'] };
+      var g = { members: ['view-home', 'mStats', 'view-payments'], expenses: ['view-expenses'], food: ['view-food'], summary: ['view-summary'], codes: ['view-codes'] };
       t = ({ home: 'members', payments: 'members', schedule: 'members' })[t] || t;
       if (document.body.classList.contains('plist')) g.members = ['view-parties'];
       document.querySelectorAll('.pane').forEach(function(p) { p.classList.remove('on'); });
