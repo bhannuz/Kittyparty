@@ -229,6 +229,18 @@
     .vmk{width:11px;height:11px;border:1.5px solid;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:#fff}.vmk i{width:5px;height:5px;border-radius:50%}
     .vmk.v{border-color:#16a34a}.vmk.v i{background:#16a34a}.vmk.n{border-color:#dc2626}.vmk.n i{background:#dc2626}.vck{color:#16a34a;font-weight:800}
     .vkey{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--soft);font-weight:700;margin:0 0 4px}.vkey>span{display:inline-flex;align-items:center;gap:4px}
+    .anc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:8px}
+    .anh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:12px;color:var(--soft);font-weight:700}
+    .anl{display:inline-flex;align-items:center;gap:4px}.anl b{color:var(--ink)}
+    .anb{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:800;cursor:pointer}.anb.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
+    .ans{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.ans input{margin:0}
+    .an5{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr 1.5fr;gap:4px}
+    .ank{border:1.5px solid var(--line);border-radius:8px;padding:4px 2px;text-align:center;min-width:0}.ank b{display:block;font-size:14px;line-height:1.2;white-space:nowrap}.ank small{display:block;font-size:10px;color:var(--soft);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ank.a{border-color:#6366f1;background:rgba(99,102,241,.12)}.ank.b{border-color:#f59e0b;background:rgba(245,158,11,.12)}.ank.c{border-color:#1b9a94;background:rgba(27,154,148,.12)}.ank.f{border-color:#64748b;background:rgba(100,116,139,.12)}
+    .gv{color:#16a34a}.ge{color:#ca8a04}.gn{color:#dc2626}.gw{color:#a855f7}.gm{color:#0ea5e9}.gk{color:#f59e0b}
+    .dots{font-size:20px;line-height:1;padding:0 6px!important;font-weight:800;color:var(--soft);background:none;border:0;cursor:pointer}
+    .dmenu{position:fixed;z-index:60;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;min-width:120px}
+    .dmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}.dmenu button:hover{background:var(--pri-soft)}
     .sk{border:1.5px solid var(--line)}
     .sk.c1{border-color:#1b9a94;background:rgba(27,154,148,.12)}.sk.c2{border-color:#f59e0b;background:rgba(245,158,11,.12)}.sk.c3{border-color:#6366f1;background:rgba(99,102,241,.12)}.sk.c4{border-color:#16a34a;background:rgba(22,163,74,.12)}.sk.c5{border-color:#ef4444;background:rgba(239,68,68,.12)}
     .mg{border-left:4px solid var(--mc);padding:6px 0 6px 9px;margin-top:8px;border-top:1.5px dashed var(--line);border-radius:2px}.mg:first-of-type{margin-top:2px;border-top:0}
@@ -405,6 +417,7 @@
 
 
     <section id="view-home" class="pane on">
+      <div id="anCard"></div>
       <div class="card" hidden>
         <div class="head"><b id="progress-title">Let’s get started!</b><span class="muted" id="currentSelectedMonthText">June 2026</span></div>
         <div class="bar"><i id="progress-bar"></i></div>
@@ -813,7 +826,7 @@
     let groupMembers = {}, monthPayments = {};
     const mf = { q: '', pay: 'all', join: 'all', food: 'all' };
     function renderPayments() {
-      renderSummary();
+      renderSummary(); renderAnalysis();
       const box = document.getElementById('payments-tbody');
       const etot = Object.values(expenses || {}).reduce((t, e) => t + (parseFloat(e.amount) || 0), 0), nMem = Object.keys(groupMembers).length, share = nMem ? etot / nMem : 0;
       const rows = {};
@@ -943,7 +956,7 @@
         <div class="dbox"><div class="hrow"><div><b>${inr(parseFloat(curAmt) || 0)}</b><span class="s">${rec && rec.date ? esc(fmtDate(rec.date)) : 'Not paid yet'}</span></div>${stChip}</div></div>
         ${foodMode() === 'potluck' ? `<div class="dsec">Bringing</div><div class="dbox">${dishHtml}</div>` : ''}
         <details class="dd"><summary><span>Payment history · ${hist.length}${paidTotal ? ' · ' + inr(paidTotal) + ' paid' : ''}</span></summary><div class="in">${histHtml}</div></details>
-        <details class="dd"><summary><span>Expenses paid · ${inr(spent)}</span></summary><div class="in">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)} · share ${inr(share)}</span>${balChip}</div>` : ''}</div></details>
+        <details class="dd"><summary><span>Expenses paid · ${inr(spent)}</span></summary><div class="in">${expHtml}${eids.length ? `<div class="hrow"><span>Paid ${inr(spent)}${payN(groupMembers[id]) > 0 ? ' · share ' + inr(share) : ''}</span>${balChip}</div>` : ''}</div></details>
         <div class="row"><button class="cancel" onclick="window.closeDetail()">Close</button><button class="save edt" data-k="${esc(id)}" onclick="window.detailPay(this.dataset.k)">Update payment</button></div>
         <button class="tbtn" style="width:100%;margin-top:10px;color:#128c4a" data-k="${esc(id)}" onclick="window.waMember(this.dataset.k)">💬 Send on WhatsApp</button>
         <button class="tbtn edt" style="width:100%;margin-top:10px" data-k="${esc(id)}" onclick="window.detailEdit(this.dataset.k)">Edit member details</button>`;
@@ -1195,7 +1208,7 @@
         const sd = (d) => fmtDate(d).replace(/^[A-Za-z]+,\s*/, '').replace(/,?\s*\d{4}$/, '');
         const rowsI = ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).map(k => {
           const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', amt = parseFloat(e.amount) || 0;
-          return `<tr><td class="nm"><div class="nmw"><span class="nmt"><b>${esc(e.item)}</b> <small class="muted">${esc(sd(e.date))}</small></span></div></td><td class="nm"><div class="nmw"><span class="nmt">${esc(who)}</span></div></td><td><b>${inr(amt)}</b></td><td>${inr(perPerson(amt))}</td><td class="ac1"><span class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></span></td></tr>`;
+          return `<tr><td class="nm"><div class="nmw"><span class="nmt"><b>${esc(e.item)}</b> <small class="muted">${esc(sd(e.date))}</small></span></div></td><td class="nm"><div class="nmw"><span class="nmt">${esc(who)}</span></div></td><td><b>${inr(amt)}</b></td><td>${inr(perPerson(amt))}</td><td class="ac1"><button type="button" class="ic dots" data-k="${esc(k)}" onclick="window.dotMenu(this)" aria-label="Actions">⋮</button></td></tr>`;
         }).join('');
         L.innerHTML = `<div style="grid-column:1/-1"><div class="tw"><table class="mt xi"><thead><tr><th>Item</th><th>Paid by</th><th>Amount</th><th>Each</th><th></th></tr></thead><tbody>${rowsI}</tbody><tfoot><tr><td class="nm">Total</td><td></td><td>${inr(total)}</td><td>${inr(per)}</td><td></td></tr></tfoot></table></div></div>`;
       }
@@ -1209,7 +1222,7 @@
       const paidOf = (k) => ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sgn = (n) => (n > 0.005 ? '+' : (n < -0.005 ? '−' : '')) + inr(Math.abs(n));
       const outTr = (k) => tr.filter(x => x.from === k), outSum = vis.reduce((t, k) => t + outTr(k).reduce((q, x) => q + x.amt, 0), 0);
       const rows = vis.map(k => { const paid = paidOf(k), net = paid - shareOf(k, total), cls = stOf(k), to = outTr(k).map(x => `<span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span><small>${inr(x.amt)}</small>`).join('') || '–';
-        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k])}</span></div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
+        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span>${payN(groupMembers[k]) > 0 ? `<span class="fb">👪 ${payN(groupMembers[k])}</span>` : ''}</div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${payN(groupMembers[k]) === 0 && paid < 0.005 ? '–' : sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
       const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.paid)}</td><td>${sgn(tot.paid - tot.sh)}</td><td>${outSum > 0.5 ? inr(outSum) : '–'}</td></tr></tfoot>` : '';
       B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = paying people, after waiving kids under ${KID_FREE_UNDER} (${tot.pp - tot.p} waived of ${tot.pp} joining)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
       B.onclick = (e) => { const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
@@ -1617,6 +1630,27 @@
     { const _st = window.switchTab; window.switchTab = function(t) { _st.apply(this, arguments); if (t === 'summary') renderSummary(); }; }
     [['group_members'], ['expenses'], ['menu'], ['dishes']].forEach(([n]) => onValue(gref(n), () => renderSummary()));
     onValue(ref(db, 'parties'), () => renderSummary());
+    // ---- Members analysis card + action menu ----
+    function anCalc() {
+      const N = KID_FREE_UNDER, ex = !!window.__anEx; let w = 0, m2 = 0, k = 0, u = 0, v = 0, e = 0, nv = 0, joining = 0, nmem = 0;
+      Object.keys(groupMembers).forEach(id => { const m = groupMembers[id]; nmem++; if (rsvpOf(m) !== 'yes') return; joining++;
+        if (Array.isArray(m.people) && m.people.length) { m.people.forEach(p => { if (!p.c) return; const a = ageOf(p), un = p.t === 2 && a != null && a < N; if (un) u++; if (ex && un) return; if (p.t === 0) w++; else if (p.t === 1) m2++; else k++; if (p.v === false) nv++; else if (p.e) e++; else v++; }); }
+        else { const x = split(m); w += x.l.t; m2 += x.g.t; k += x.k.t; v += x.l.v + x.g.v + x.k.v; e += x.l.eg + x.g.eg + x.k.eg; nv += x.l.nv + x.g.nv + x.k.nv; } });
+      return { w, m: m2, k, g: w + m2 + k, u, v, e, nv, joining, nmem, N, ex };
+    }
+    function renderAnalysis() {
+      const box = document.getElementById('anCard'); if (!box) return; const c = anCalc(), can = document.body.classList.contains('edit');
+      const lim = can ? [5, 10, 12].map(v => `<button type="button" class="anb${c.N === v ? ' on' : ''}" data-kf="${v}">${v}</button>`).join('') : `<b>${c.N}</b>`;
+      box.innerHTML = `<div class="anc"><div class="anh"><span class="anl">Kids under ${lim} yrs</span><label class="ans"><input type="checkbox" id="anEx"${c.ex ? ' checked' : ''}> Exclude</label></div><div class="an5"><div class="ank a"><b>${c.g}</b><small>Guests</small></div><div class="ank f"><b><span class="gw">${c.w}</span>/<span class="gm">${c.m}</span>/<span class="gk">${c.k}</span></b><small>Women/Men/Kids</small></div><div class="ank b"><b>${c.u}</b><small>Kids&lt;${c.N}</small></div><div class="ank c"><b>${c.joining}/${c.nmem}</b><small>Joining</small></div><div class="ank f"><b><span class="gv">${c.v}</span>/<span class="ge">${c.e}</span>/<span class="gn">${c.nv}</span></b><small>Veg/Egg/Non</small></div></div></div>`;
+    }
+    document.getElementById('anCard').addEventListener('click', (e) => { const b = e.target.closest('[data-kf]'); if (b) set(gref('kid_free_age'), +b.dataset.kf).catch(() => alert('Could not save the setting.')); });
+    document.getElementById('anCard').addEventListener('change', (e) => { if (e.target.id === 'anEx') { window.__anEx = e.target.checked; renderAnalysis(); } });
+    window.dotMenu = (btn) => {
+      document.querySelectorAll('.dmenu').forEach(x => x.remove()); const r = btn.getBoundingClientRect(), k = btn.dataset.k, d = document.createElement('div'); d.className = 'dmenu';
+      d.innerHTML = '<button type="button" data-a="edit">✏️ Edit</button><button type="button" data-a="del">🗑️ Delete</button>'; d.style.top = (r.bottom + 4) + 'px'; d.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+      d.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; d.remove(); if (b.dataset.a === 'edit') window.openExpModal(k); else window.deleteExp(k); }; document.body.appendChild(d);
+    };
+    document.addEventListener('click', (e) => { if (!e.target.closest('.dots,.dmenu')) document.querySelectorAll('.dmenu').forEach(x => x.remove()); });
     // ---- Host / catering menu plan ----
     const MEALCOL = ['#f59e0b', '#1b9a94', '#6366f1', '#16a34a', '#0ea5e9', '#ef4444'];
     let menu = {}, planCat = null, planVeg = '1';
