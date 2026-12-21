@@ -279,6 +279,7 @@
     .fx .pp:last-of-type{border-bottom:none}.fx .pp .n{flex:1}.fx .pp.off{opacity:.55}.fx .pp.off .n{text-decoration:line-through}
     .fx .dt{width:9px;height:9px;border-radius:50%;flex:none}.fx .dt.v{background:#128c4a}.fx .dt.nv{background:#d64550}.fx .dt.e{background:#EF9F27}.fx .ft2{font-size:11px;color:var(--soft);font-weight:800;min-width:46px}
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
+    .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     .mt td.tapm{cursor:pointer;color:var(--pri);text-decoration:underline dotted}.mt td.tapm.nu{text-decoration:none;font-weight:800}
     #exp-bal .mt tr.pk-ok{border-left:3px solid #128c4a}#exp-bal .mt tr.pk-ok>td{background:rgba(18,140,74,.12)}
     #exp-bal .mt tr.pk-part{border-left:3px solid var(--wait)}#exp-bal .mt tr.pk-part>td{background:rgba(242,168,40,.16)}
@@ -1182,11 +1183,14 @@
       });
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
-      const nm = (k) => esc((groupMembers[k] || {}).name || '—'), tr = settlements();
+      const nm = (k) => esc((groupMembers[k] || {}).name || '—'), ef = window.__ef || 'all', EFM = { ok: 'pk-ok', part: 'pk-part', no: 'pk-no' };
+      const stOf = (k) => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sh = shareOf(k, total); return paid >= sh - 0.005 ? 'pk-ok' : (paid > 0 ? 'pk-part' : 'pk-no'); };
+      const vis = mem.filter(k => ef === 'all' || stOf(k) === EFM[ef]), visSet = new Set(vis), tr = settlements().filter(x => ef === 'all' || visSet.has(x.from) || visSet.has(x.to));
+      const chips = [['all', 'All'], ['ok', '🟢 Paid in full'], ['part', '🟠 Partly paid'], ['no', '🔴 Not paid']].map(([v, l]) => `<button type="button" class="tbtn fb${ef === v ? ' on' : ''}" data-ef="${v}">${l}</button>`).join('');
       const t1 = tr.length ? tr.map(x => `<tr><td class="nm tapm" data-k="${esc(x.from)}">${nm(x.from)}</td><td class="nm tapm" data-k="${esc(x.to)}">${nm(x.to)}</td><td><b>${inr(x.amt)}</b></td></tr>`).join('') : '<tr><td colspan="3" class="empty">All settled 🎉</td></tr>';
-      const t2 = mem.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sh = shareOf(k, total), net = paid - sh; const cls = paid >= sh - 0.005 ? 'pk-ok' : (paid > 0 ? 'pk-part' : 'pk-no'); return `<tr class="${cls}"><td class="nm tapm nu" data-k="${esc(k)}">${nm(k)}</td><td>${payN(groupMembers[k])}</td><td>${inr(paid)}</td><td>${inr(sh)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${net > 0.005 ? '+' : (net < -0.005 ? '−' : '')}${inr(Math.abs(net))}</b></td></tr>`; }).join('');
-      B.innerHTML = `<div style="grid-column:1/-1"><div style="color:var(--soft);font-size:12px;font-weight:800;margin:0 0 4px">Who pays whom</div><div class="tw"><table class="mt"><thead><tr><th>Who pays</th><th>Pays to</th><th>Amount</th></tr></thead><tbody>${t1}</tbody></table></div><div style="color:var(--soft);font-size:12px;font-weight:800;margin:12px 0 4px">Balances</div><div class="tw"><table class="mt"><thead><tr><th>Member</th><th>Paying</th><th>Paid</th><th>Share</th><th>Balance</th></tr></thead><tbody>${t2}</tbody></table></div><div class="mt-note">Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
-      B.onclick = (e) => { const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
+      const t2 = vis.map(k => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sh = shareOf(k, total), net = paid - sh; const cls = paid >= sh - 0.005 ? 'pk-ok' : (paid > 0 ? 'pk-part' : 'pk-no'); return `<tr class="${cls}"><td class="nm tapm nu" data-k="${esc(k)}">${nm(k)}</td><td>${payN(groupMembers[k])}</td><td>${inr(paid)}</td><td>${inr(sh)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${net > 0.005 ? '+' : (net < -0.005 ? '−' : '')}${inr(Math.abs(net))}</b></td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No members match</td></tr>';
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div style="color:var(--soft);font-size:12px;font-weight:800;margin:0 0 4px">Who pays whom</div><div class="tw"><table class="mt"><thead><tr><th>Who pays</th><th>Pays to</th><th>Amount</th></tr></thead><tbody>${t1}</tbody></table></div><div style="color:var(--soft);font-size:12px;font-weight:800;margin:12px 0 4px">Balances</div><div class="tw"><table class="mt"><thead><tr><th>Member</th><th>Paying</th><th>Paid</th><th>Share</th><th>Balance</th></tr></thead><tbody>${t2}</tbody></table></div><div class="mt-note">Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+      B.onclick = (e) => { const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
       const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
@@ -1422,7 +1426,7 @@
       document.getElementById('mSearchBtn').addEventListener('click', () => { f.classList.toggle('sx'); if (f.classList.contains('sx')) i.focus(); });
       document.getElementById('mClear').addEventListener('click', () => f.classList.remove('sx')); })();
     (() => {
-      const G = [['✓ Paid', 'mFPay', 'paid'], ['⏳ Pending', 'mFPay', 'pending'], ['✅ Joining', 'mFJoin', 'yes'], ['❌ Not joining', 'mFJoin', 'no'], ['❓ Not sure', 'mFJoin', 'maybe'], ['🟢 Veg', 'mFFood', 'veg'], ['🟡 Egg', 'mFFood', 'eg'], ['🔴 Non veg', 'mFFood', 'nv']];
+      const G = [['✅ Joining', 'mFJoin', 'yes'], ['❌ Not joining', 'mFJoin', 'no'], ['❓ Not sure', 'mFJoin', 'maybe'], ['🟢 Veg', 'mFFood', 'veg'], ['🟡 Egg', 'mFFood', 'eg'], ['🔴 Non veg', 'mFFood', 'nv']];
       const wrap = document.getElementById('mChips');
       const sync = () => { G.forEach(g => g.el.classList.toggle('on', document.getElementById(g[1]).value === g[2]));
         const n = ['mFPay', 'mFJoin', 'mFFood'].filter(id => document.getElementById(id).value !== 'all').length; document.getElementById('mFCnt').textContent = n ? '(' + n + ')' : ''; };
