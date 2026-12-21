@@ -281,13 +281,14 @@
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
+    body:not(.edit) #mStats .stp{pointer-events:none;opacity:.65}
     .stp{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.stp button{border:none;background:var(--card);padding:2px 11px;font-size:18px;font-weight:800;color:var(--pri);cursor:pointer;line-height:1.3}
     .stp input{width:46px;text-align:center;border:none;border-left:1.5px solid var(--line);border-right:1.5px solid var(--line);border-radius:0;padding:3px 0;font-size:16px;font-weight:800;background:var(--bg);color:var(--ink);-moz-appearance:textfield;margin:0}.stp input::-webkit-outer-spin-button,.stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
     .mstats{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 10px}.mstats:empty{display:none}
     .msr{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.msr .mex{margin-left:auto;display:flex;align-items:center;gap:5px;font-weight:700}.msr .mex input{width:18px;height:18px;margin:0}
     .mst{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}.ms{border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:center;background:var(--bg);color:var(--ink)}.ms b{display:block;font-size:15px;color:var(--ink)}.ms small{font-size:10.5px;color:var(--soft);font-weight:700}
     .ms.t1{background:rgba(139,92,246,.20);border-color:#a78bfa}.ms.t3{background:rgba(245,176,65,.22);border-color:#f5b041}.ms.t4{background:rgba(45,212,191,.20);border-color:#2dd4bf}
-    #exp-list .mt.xi th,#exp-list .mt.xi td{text-align:left}#exp-list .mt.xi th:nth-child(3),#exp-list .mt.xi td:nth-child(3),#exp-list .mt.xi th:nth-child(4),#exp-list .mt.xi td:nth-child(4){text-align:right}
+    #exp-list .mt.xi th,#exp-list .mt.xi td{text-align:left}#exp-list .mt.xi th:nth-child(4),#exp-list .mt.xi td:nth-child(4){text-align:right}
     #exp-list .mt.xi td.nm{max-width:130px}#exp-list .mt.xi td{white-space:nowrap}#exp-list .mt.xi td.ac1{width:1%;padding-left:2px}#exp-list .mt.xi .ic{padding:2px}
     #exp-list .mt.xi tfoot td{font-weight:800;border-top:2px solid var(--line)}
     #exp-bal .mt.xt th,#exp-bal .mt.xt td{text-align:left}#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(3),#exp-bal .mt.xt td:nth-child(3){text-align:right}
@@ -892,23 +893,24 @@
     const foodSplit = (list) => { const o = { l: { t: 0, nv: 0, eg: 0, v: 0 }, g: { t: 0, nv: 0, eg: 0, v: 0 }, k: { t: 0, nv: 0, eg: 0, v: 0 } }; list.forEach(p => { const c = o['lgk'[p.t]]; c.t++; if (p.v === false) c.nv++; else if (p.e) c.eg++; else c.v++; }); return o; };
     const ageOf = (p) => (p && p.t === 2 && p.a !== '' && p.a != null && !isNaN(+p.a)) ? +p.a : null;
 
-    let MS = { lim: 10, exc: false };
+    let MS = { exc: false };
+    const saveKidFree = (v) => { v = Math.max(1, Math.min(18, Math.round(+v) || KID_FREE_UNDER)); set(gref('kid_free_age'), v).catch(() => alert('Could not save the setting.')); };
     try { const sv = JSON.parse(localStorage.getItem('kp_mstats') || 'null'); if (sv) MS = Object.assign(MS, sv); } catch (e) { }
     function renderMStats() {
       const el = document.getElementById('mStats'); if (!el) return;
       const mem = Object.keys(groupMembers); if (!mem.length) { el.innerHTML = ''; return; }
       const c = [0, 0, 0], fd = [0, 0, 0]; let guests = 0, below = 0, noage = 0, jf = 0;
       mem.forEach(id => { const m = groupMembers[id]; if (rsvpOf(m) !== 'yes') return; jf++;
-        peopleFrom(m).forEach(p => { if (!p.c) return; const a = ageOf(p), isB = p.t === 2 && a != null && a < MS.lim;
+        peopleFrom(m).forEach(p => { if (!p.c) return; const a = ageOf(p), isB = p.t === 2 && a != null && a < KID_FREE_UNDER;
           if (isB) below++; if (p.t === 2 && a == null) noage++;
           if (MS.exc && isB) return;
           guests++; c[p.t]++; fd[p.v === false ? 2 : (p.e ? 1 : 0)]++; }); });
-      el.innerHTML = `<div class="msr"><span class="muted">Kids under</span><span class="stp"><button type="button" data-sd="-1" aria-label="Decrease age">−</button><input type="number" id="mAge" min="1" max="18" inputmode="numeric" value="${MS.lim}" aria-label="Age limit"><button type="button" data-sd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span><label class="mex"><input type="checkbox" id="mExc"${MS.exc ? ' checked' : ''}> Exclude</label></div>
-      <div class="mst"><div class="ms t1"><b>${guests}</b><small>Guests</small></div><div class="ms t2"><b><span style="color:#9b30c8">${c[0]}</span>/<span style="color:#1a8fd6">${c[1]}</span>/<span style="color:#e08a00">${c[2]}</span></b><small>Women/Men/Kids</small></div><div class="ms t3"><b>${below}</b><small>Kids&lt;${MS.lim}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${jf}/${mem.length}</b><small>Joining</small></div><div class="ms t2"><b><span style="color:#128c4a">${fd[0]}</span>/<span style="color:#e08a00">${fd[1]}</span>/<span style="color:#d64550">${fd[2]}</span></b><small>Veg/Egg/Non</small></div></div>`;
+      el.innerHTML = `<div class="msr"><span class="muted">Kids under</span><span class="stp"><button type="button" data-sd="-1" aria-label="Decrease age">−</button><input type="number" id="mAge" min="1" max="18" inputmode="numeric" value="${KID_FREE_UNDER}" aria-label="Kids free below age"><button type="button" data-sd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span><label class="mex"><input type="checkbox" id="mExc"${MS.exc ? ' checked' : ''}> Exclude</label></div>
+      <div class="mst"><div class="ms t1"><b>${guests}</b><small>Guests</small></div><div class="ms t2"><b><span style="color:#9b30c8">${c[0]}</span>/<span style="color:#1a8fd6">${c[1]}</span>/<span style="color:#e08a00">${c[2]}</span></b><small>Women/Men/Kids</small></div><div class="ms t3"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${jf}/${mem.length}</b><small>Joining</small></div><div class="ms t2"><b><span style="color:#128c4a">${fd[0]}</span>/<span style="color:#e08a00">${fd[1]}</span>/<span style="color:#d64550">${fd[2]}</span></b><small>Veg/Egg/Non</small></div></div>`;
     }
     (() => { const el = document.getElementById('mStats'); if (!el) return;
-      const setLim = (v) => { v = Math.max(1, Math.min(18, Math.round(+v) || MS.lim)); MS.lim = v; try { localStorage.setItem('kp_mstats', JSON.stringify(MS)); } catch (e) { } renderMStats(); };
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-sd]'); if (b) setLim(MS.lim + (+b.dataset.sd)); });
+      const setLim = (v) => saveKidFree(v);
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-sd]'); if (b) setLim(KID_FREE_UNDER + (+b.dataset.sd)); });
       el.addEventListener('change', (e) => { if (e.target.id === 'mAge') setLim(e.target.value); else if (e.target.id === 'mExc') { MS.exc = e.target.checked; try { localStorage.setItem('kp_mstats', JSON.stringify(MS)); } catch (x) { } renderMStats(); } });
     })();
     const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) >= KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
@@ -1212,21 +1214,18 @@
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), P = payTotal(), per = perPerson(total);
       const canKf = document.body.classList.contains('edit');
-      const kf = canKf ? `<div class="efc" style="margin:8px 0 0;align-items:center"><span class="muted">Kids free below</span><span class="stp"><button type="button" data-kfd="-1" aria-label="Decrease age">−</button><input type="number" id="kfIn" min="1" max="18" inputmode="numeric" value="${KID_FREE_UNDER}" aria-label="Free age limit"><button type="button" data-kfd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span></div>` : '';
+      const kf = '';
       const EX = document.getElementById('exp-sum');
-      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free</span>${kf}`;
-      const saveKf = (v) => { v = Math.max(1, Math.min(18, Math.round(+v) || KID_FREE_UNDER)); set(gref('kid_free_age'), v).catch(() => alert('Could not save the setting.')); };
-      EX.onclick = (e) => { const d = e.target.closest('[data-kfd]'); if (d) saveKf(KID_FREE_UNDER + (+d.dataset.kfd)); };
-      EX.onchange = (e) => { if (e.target.id === 'kfIn') saveKf(e.target.value); };
+      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free <small>(set in Members tab)</small></span>${kf}`;
       const L = document.getElementById('exp-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
       else {
         const sd = (d) => fmtDate(d).replace(/^[A-Za-z]+,\s*/, '').replace(/,?\s*\d{4}$/, '');
         const rowsI = ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).map(k => {
           const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', amt = parseFloat(e.amount) || 0;
-          return `<tr><td class="nm"><div class="nmw"><span class="nmt"><b>${esc(e.item)}</b> <small class="muted">${esc(sd(e.date))}</small></span></div></td><td class="nm"><div class="nmw"><span class="nmt">${esc(who)}</span></div></td><td><b>${inr(amt)}</b></td><td>${inr(perPerson(amt))}</td><td class="ac1"><span class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></span></td></tr>`;
+          return `<tr><td>${esc(sd(e.date))}</td><td class="nm"><div class="nmw"><span class="nmt">${esc(who)}</span></div></td><td class="nm"><div class="nmw"><span class="nmt"><b>${esc(e.item)}</b></span></div></td><td><b>${inr(amt)}</b></td><td class="ac1"><span class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></span></td></tr>`;
         }).join('');
-        L.innerHTML = `<div style="grid-column:1/-1"><div class="tw"><table class="mt xi"><thead><tr><th>Item</th><th>Paid by</th><th>Amount</th><th>Each</th><th></th></tr></thead><tbody>${rowsI}</tbody><tfoot><tr><td class="nm">Total</td><td></td><td>${inr(total)}</td><td>${inr(per)}</td><td></td></tr></tfoot></table></div></div>`;
+        L.innerHTML = `<div style="grid-column:1/-1"><div class="tw"><table class="mt xi"><thead><tr><th>Date</th><th>Paid by</th><th>Item</th><th>Amount</th><th></th></tr></thead><tbody>${rowsI}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${inr(total)}</td><td></td></tr></tfoot></table></div></div>`;
       }
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
