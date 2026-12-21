@@ -281,6 +281,9 @@
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
+    #exp-list .mt.xi th,#exp-list .mt.xi td{text-align:left}#exp-list .mt.xi th:nth-child(3),#exp-list .mt.xi td:nth-child(3),#exp-list .mt.xi th:nth-child(4),#exp-list .mt.xi td:nth-child(4){text-align:right}
+    #exp-list .mt.xi td.nm{max-width:130px}#exp-list .mt.xi td{white-space:nowrap}#exp-list .mt.xi td.ac1{width:1%;padding-left:2px}#exp-list .mt.xi .ic{padding:2px}
+    #exp-list .mt.xi tfoot td{font-weight:800;border-top:2px solid var(--line)}
     #exp-bal .mt.xt th,#exp-bal .mt.xt td{text-align:left}#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(3),#exp-bal .mt.xt td:nth-child(3){text-align:right}
     #exp-bal .mt.xt td.nm{max-width:150px}#exp-bal .mt.xt td.to{line-height:1.25}#exp-bal .mt.xt td.to small{display:block;color:var(--soft);font-size:11px;font-weight:800}
     #exp-bal .mt .tapm.nu{cursor:pointer;color:var(--pri);font-weight:800;text-decoration:none}
@@ -876,7 +879,7 @@
     const seqMap = () => { const o = {}; Object.keys(groupMembers).forEach((k, i) => { const v = parseInt(groupMembers[k] && groupMembers[k].seq, 10); o[k] = v > 0 ? v : i + 1; }); return o; };
     const nextSeq = () => Math.max(0, ...Object.values(seqMap())) + 1;
     const famCount = (m) => { const x = split(m); return x.l.t + x.g.t + x.k.t; };
-    const KID_FREE_UNDER = 12;
+    let KID_FREE_UNDER = 12;
     const foodMatch = (p) => mf.food === 'all' || (mf.food === 'nv' ? p.v === false : (mf.food === 'eg' ? (p.v !== false && !!p.e) : (p.v !== false && !p.e)));
     const FOOD_LBL = { nv: 'Non-veg', eg: 'Egg', veg: 'Veg' };
     const foodSplit = (list) => { const o = { l: { t: 0, nv: 0, eg: 0, v: 0 }, g: { t: 0, nv: 0, eg: 0, v: 0 }, k: { t: 0, nv: 0, eg: 0, v: 0 } }; list.forEach(p => { const c = o['lgk'[p.t]]; c.t++; if (p.v === false) c.nv++; else if (p.e) c.eg++; else c.v++; }); return o; };
@@ -1176,18 +1179,26 @@
     const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
     onValue(gref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
     onValue(gref('group_members'), () => renderExp());
+    onValue(gref('kid_free_age'), (sn) => { const v = +sn.val(); KID_FREE_UNDER = [5, 10, 12].includes(v) ? v : 12; renderExp(); renderPayments(); if (typeof renderSummary === 'function') renderSummary(); });
     document.addEventListener('click', (e) => { if (e.target.closest('[onclick^="switchTab"]')) setTimeout(() => { renderExp(); renderPayments(); }, 0); });
     function renderExp() {
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), P = payTotal(), per = perPerson(total);
-      document.getElementById('exp-sum').innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free</span>`;
+      const canKf = document.body.classList.contains('edit');
+      const kf = canKf ? `<div class="efc" style="margin:8px 0 0;align-items:center"><span class="muted">Kids free below</span>${[5, 10, 12].map(v => `<button type="button" class="tbtn fb${KID_FREE_UNDER === v ? ' on' : ''}" data-kf="${v}">${v} yrs</button>`).join('')}</div>` : '';
+      const EX = document.getElementById('exp-sum');
+      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free</span>${kf}`;
+      EX.onclick = (e) => { const b = e.target.closest('[data-kf]'); if (b) set(gref('kid_free_age'), +b.dataset.kf).catch(() => alert('Could not save the setting.')); };
       const L = document.getElementById('exp-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
-      ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).forEach(k => {
-        const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', r = document.createElement('div'); r.className = 'p';
-        r.innerHTML = `<div class="av">🧾</div><div class="g"><b>${esc(e.item)}</b><span>${esc(fmtDate(e.date))} · paid by ${esc(who)}${' · ' + inr(perPerson(parseFloat(e.amount) || 0)) + ' each'}${e.note ? ' · ' + esc(e.note) : ''}</span></div><div class="rt"><b>${inr(parseFloat(e.amount) || 0)}</b></div><div class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></div>`;
-        L.appendChild(r);
-      });
+      else {
+        const sd = (d) => fmtDate(d).replace(/^[A-Za-z]+,\s*/, '').replace(/,?\s*\d{4}$/, '');
+        const rowsI = ids.sort((a, b) => String(expenses[b].date || '').localeCompare(String(expenses[a].date || ''))).map(k => {
+          const e = expenses[k], who = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : '—', amt = parseFloat(e.amount) || 0;
+          return `<tr><td class="nm"><div class="nmw"><span class="nmt"><b>${esc(e.item)}</b> <small class="muted">${esc(sd(e.date))}</small></span></div></td><td class="nm"><div class="nmw"><span class="nmt">${esc(who)}</span></div></td><td><b>${inr(amt)}</b></td><td>${inr(perPerson(amt))}</td><td class="ac1"><span class="acts"><button class="ic" data-k="${esc(k)}" onclick="window.openExpModal(this.dataset.k)">✏️</button><button class="ic" data-k="${esc(k)}" onclick="window.deleteExp(this.dataset.k)">🗑️</button></span></td></tr>`;
+        }).join('');
+        L.innerHTML = `<div style="grid-column:1/-1"><div class="tw"><table class="mt xi"><thead><tr><th>Item</th><th>Paid by</th><th>Amount</th><th>Each</th><th></th></tr></thead><tbody>${rowsI}</tbody><tfoot><tr><td class="nm">Total</td><td></td><td>${inr(total)}</td><td>${inr(per)}</td><td></td></tr></tfoot></table></div></div>`;
+      }
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
       const nm = (k) => esc((groupMembers[k] || {}).name || '—'), ef = window.__ef || 'all', EFM = { ok: 'pk-ok', part: 'pk-part', no: 'pk-no' };
@@ -1198,9 +1209,9 @@
       const paidOf = (k) => ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sgn = (n) => (n > 0.005 ? '+' : (n < -0.005 ? '−' : '')) + inr(Math.abs(n));
       const outTr = (k) => tr.filter(x => x.from === k), outSum = vis.reduce((t, k) => t + outTr(k).reduce((q, x) => q + x.amt, 0), 0);
       const rows = vis.map(k => { const paid = paidOf(k), net = paid - shareOf(k, total), cls = stOf(k), to = outTr(k).map(x => `<span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span><small>${inr(x.amt)}</small>`).join('') || '–';
-        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${joinN(groupMembers[k])}</span></div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
-      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.pp}</span></div></td><td>${inr(tot.paid)}</td><td>${sgn(tot.paid - tot.sh)}</td><td>${outSum > 0.5 ? inr(outSum) : '–'}</td></tr></tfoot>` : '';
-      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = joining people (same as Members tab). Cost is split across paying people (${tot.pp - tot.p} kid${tot.pp - tot.p === 1 ? '' : 's'} under ${KID_FREE_UNDER} free)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k])}</span></div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
+      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.paid)}</td><td>${sgn(tot.paid - tot.sh)}</td><td>${outSum > 0.5 ? inr(outSum) : '–'}</td></tr></tfoot>` : '';
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = paying people, after waiving kids under ${KID_FREE_UNDER} (${tot.pp - tot.p} waived of ${tot.pp} joining)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
       B.onclick = (e) => { const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
