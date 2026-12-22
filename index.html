@@ -426,7 +426,7 @@
 
     <!-- PAYMENTS -->
     <div id="mStats" class="pane on mstats"></div>
-      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openPayList()">💳 Pay</button><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
+      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
       <div class="card">
         <div class="mflt">
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
@@ -444,7 +444,7 @@
 
     <!-- EXPENSES -->
     <section id="view-expenses" class="pane">
-      <div class="sbar"><b>Expenses</b><span style="display:flex;gap:6px;align-items:center"><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button><button type="button" class="tbtn ib2" id="expShare" aria-label="Share expenses on WhatsApp" title="Share on WhatsApp">📤</button></span></div>
+      <div class="sbar"><b>Expenses</b><span style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap"><button class="sbtn" onclick="window.openPayList()">💳 Pay</button><button class="sbtn edt" onclick="window.openExpModal()">+ Add expense</button><button type="button" class="tbtn ib2" id="expShare" aria-label="Share expenses on WhatsApp" title="Share on WhatsApp">📤</button></span></div>
       <div class="card" id="exp-sum" style="margin-bottom:12px"></div>
       <details class="acc"><summary>🧾 Items</summary><div id="exp-list"></div></details>
       <details class="acc"><summary>⚖️ Split per person · who owes whom</summary><div id="exp-bal"></div></details>
