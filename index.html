@@ -281,6 +281,8 @@
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
+    body.plist #mStats{display:none!important}
+    .ms[data-t]{cursor:pointer}.ms.on{box-shadow:0 0 0 2px var(--pri)}.sg{cursor:pointer;padding:0 2px;border-radius:5px}.sg.on{background:var(--pri-soft);box-shadow:0 0 0 1.5px var(--pri)}.sg.pu{color:#a23bd6}.sg.bl{color:#2a9df4}.sg.or{color:#f0900a}.sg.gr{color:#1fa35a}.sg.rd{color:#e5484d}
     body:not(.edit) #mStats .stp{pointer-events:none;opacity:.65}
     #exp-list .mt.xi .kb{width:auto;height:auto;min-width:0;border:none;background:transparent;box-shadow:none;font-size:20px;font-weight:900;line-height:1;padding:0 6px;color:var(--soft)}
     .kbm{position:fixed;z-index:70;background:var(--card);border:1.5px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:4px;display:flex;flex-direction:column;min-width:120px}.kbm[hidden]{display:none}
@@ -822,7 +824,7 @@
     })();
 
     let groupMembers = {}, monthPayments = {};
-    const mf = { q: '', pay: 'all', join: 'all', food: 'all' };
+    const mf = { q: '', pay: 'all', join: 'all', food: 'all', ppl: 'all' };
     function renderPayments() { renderMStats();
       renderSummary();
       const box = document.getElementById('payments-tbody');
@@ -838,7 +840,7 @@
         if (mf.pay === 'paid' && r.status !== 'Paid') return false;
         if (mf.pay === 'pending' && r.status === 'Paid') return false;
         if (mf.join !== 'all' && rsvpOf(m) !== mf.join) return false;
-        if (mf.food !== 'all' && !peopleFrom(m).some(p => p.c && foodMatch(p))) return false;
+        if (realFilterOn() && !peopleFrom(m).some(p => p.c && foodMatch(p))) return false;
         return true;
       });
       if (!ids.length) {
@@ -848,7 +850,7 @@
         let rn = 0, sJ = 0, sA = 0, sL = 0, sG = 0, sK = 0, sV = 0, sE = 0, sN = 0, sF = 0, body = '';
         const n0 = (v) => v || '–';
         keep.forEach(k => {
-          const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), fpl = mf.food === 'all' ? null : peopleFrom(m).filter(p => p.c && foodMatch(p)), x = fpl ? foodSplit(fpl) : split(m), v = x.l.v + x.g.v + x.k.v, eg = x.l.eg + x.g.eg + x.k.eg, nv = x.l.nv + x.g.nv + x.k.nv;
+          const r = rows[k], m = groupMembers[k], amt = parseFloat(r.amount) || 0, rs = rsvpOf(m), fpl = calcOn() ? peopleFrom(m).filter(p => p.c && foodMatch(p)) : null, x = fpl ? foodSplit(fpl) : split(m), v = x.l.v + x.g.v + x.k.v, eg = x.l.eg + x.g.eg + x.k.eg, nv = x.l.nv + x.g.nv + x.k.nv;
           sA += (r.status === 'Paid' ? amt : 0);
           if (rs === 'yes') { sJ++; sF += x.l.t + x.g.t + x.k.t; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sE += eg; sN += nv; }
           const stTxt = rs === 'no' ? '<span class="st no">Not joining</span>' : (rs === 'maybe' ? '<span class="st maybe">Not sure</span>' : ''), isOpen = window.__famOpen === k;
@@ -857,7 +859,7 @@
         });
         if (!keep.length) body = '<tr><td colspan="4" class="empty">No members match these filters.</td></tr>';
         const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining · ${sF} people</span></td><td class="fd">${sL}/${sG}/${sK}=${sL + sG + sK}</td><td class="fd">${sV}/${sE}/${sN}=${sV + sE + sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure</div>`;
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · ${filtLbl() ? '🔎 ' + filtLbl() + ' · ' : ''}Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const ab = e.target.closest('[data-act]'); if (ab) { const k = ab.dataset.k; return ab.dataset.act === 'edit' ? window.editMember(k) : window.showMember(k); }
@@ -868,7 +870,7 @@
       if (document.getElementById('payListModal').style.display === 'flex') renderPayList();
     }
     [['mSearch', 'q', 'input'], ['mFPay', 'pay', 'change'], ['mFJoin', 'join', 'change'], ['mFFood', 'food', 'change']].forEach(([id, key, ev]) => document.getElementById(id).addEventListener(ev, (e) => { mf[key] = key === 'q' ? e.target.value.trim().toLowerCase() : e.target.value; renderPayments(); }));
-    document.getElementById('mClear').addEventListener('click', () => { Object.assign(mf, { q: '', pay: 'all', join: 'all', food: 'all' }); ['mSearch', 'mFPay', 'mFJoin', 'mFFood'].forEach((id, i) => document.getElementById(id).value = i ? 'all' : ''); renderPayments(); });
+    document.getElementById('mClear').addEventListener('click', () => { Object.assign(mf, { q: '', pay: 'all', join: 'all', food: 'all', ppl: 'all' }); ['mSearch', 'mFPay', 'mFJoin', 'mFFood'].forEach((id, i) => document.getElementById(id).value = i ? 'all' : ''); renderPayments(); });
 
     onValue(gref('group_members'), (snap) => {
       groupMembers = snap.val() || {};
@@ -891,7 +893,24 @@
     const nextSeq = () => Math.max(0, ...Object.values(seqMap())) + 1;
     const famCount = (m) => { const x = split(m); return x.l.t + x.g.t + x.k.t; };
     let KID_FREE_UNDER = 12;
-    const foodMatch = (p) => mf.food === 'all' || (mf.food === 'nv' ? p.v === false : (mf.food === 'eg' ? (p.v !== false && !!p.e) : (p.v !== false && !p.e)));
+    const belowAge = (p) => { const a = ageOf(p); return p.t === 2 && a != null && a < KID_FREE_UNDER; };
+    const foodOk = (p) => mf.food === 'all' || (mf.food === 'nv' ? p.v === false : (mf.food === 'eg' ? (p.v !== false && !!p.e) : (p.v !== false && !p.e)));
+    const pplOk = (p) => { const f = mf.ppl; return f === 'all' || f === 'g' || (f === 'w' && p.t === 0) || (f === 'm' && p.t === 1) || (f === 'k' && p.t === 2) || (f === 'kb' && belowAge(p)); };
+    const realFilterOn = () => mf.food !== 'all' || (mf.ppl !== 'all' && mf.ppl !== 'g');
+    const calcOn = () => realFilterOn() || MS.exc;
+    const foodMatch = (p) => !(MS.exc && mf.ppl !== 'kb' && belowAge(p)) && pplOk(p) && foodOk(p);
+    const PPL_LBL = { w: 'Women', m: 'Men', k: 'Kids' };
+    const filtLbl = () => { const t = []; if (mf.ppl === 'kb') t.push('Kids below ' + KID_FREE_UNDER); else if (PPL_LBL[mf.ppl]) t.push(PPL_LBL[mf.ppl]); if (mf.food !== 'all') t.push(FOOD_LBL[mf.food]); return t.join(' · '); };
+    const activeTile = () => mf.ppl !== 'all' ? mf.ppl : (mf.food !== 'all' ? { veg: 'v', eg: 'e', nv: 'n' }[mf.food] : ({ yes: 'j', no: 'nj', maybe: 'ns' }[mf.join] || null));
+    const tileFilter = (key) => {
+      const J = document.getElementById('mFJoin'), Fd = document.getElementById('mFFood'), Pp = document.getElementById('mFPay');
+      const set = (join, food, ppl) => { mf.join = join; mf.food = food; mf.ppl = ppl; mf.pay = 'all'; J.value = join; Fd.value = food; Pp.value = 'all'; };
+      if (activeTile() === key) set('all', 'all', 'all');
+      else if (key === 'nj') set('no', 'all', 'all'); else if (key === 'ns') set('maybe', 'all', 'all'); else if (key === 'j') set('yes', 'all', 'all');
+      else if (key === 'v' || key === 'e' || key === 'n') set('yes', { v: 'veg', e: 'eg', n: 'nv' }[key], 'all');
+      else set('yes', 'all', key);
+      renderPayments(); if (window.__syncChips) window.__syncChips();
+    };
     const FOOD_LBL = { nv: 'Non-veg', eg: 'Egg', veg: 'Veg' };
     const foodSplit = (list) => { const o = { l: { t: 0, nv: 0, eg: 0, v: 0 }, g: { t: 0, nv: 0, eg: 0, v: 0 }, k: { t: 0, nv: 0, eg: 0, v: 0 } }; list.forEach(p => { const c = o['lgk'[p.t]]; c.t++; if (p.v === false) c.nv++; else if (p.e) c.eg++; else c.v++; }); return o; };
     const ageOf = (p) => (p && p.t === 2 && p.a !== '' && p.a != null && !isNaN(+p.a)) ? +p.a : null;
@@ -902,19 +921,20 @@
     function renderMStats() {
       const el = document.getElementById('mStats'); if (!el) return;
       const mem = Object.keys(groupMembers); if (!mem.length) { el.innerHTML = ''; return; }
-      const c = [0, 0, 0], fd = [0, 0, 0]; let guests = 0, below = 0, noage = 0, jf = 0;
-      mem.forEach(id => { const m = groupMembers[id]; if (rsvpOf(m) !== 'yes') return; jf++;
-        peopleFrom(m).forEach(p => { if (!p.c) return; const a = ageOf(p), isB = p.t === 2 && a != null && a < KID_FREE_UNDER;
-          if (isB) below++; if (p.t === 2 && a == null) noage++;
+      const c = [0, 0, 0], fd = [0, 0, 0]; let guests = 0, below = 0, noage = 0, jf = 0, nj = 0, ns = 0;
+      mem.forEach(id => { const m = groupMembers[id], rs = rsvpOf(m); if (rs === 'no') nj++; if (rs === 'maybe') ns++; if (rs !== 'yes') return; jf++;
+        peopleFrom(m).forEach(p => { if (!p.c) return; const isB = belowAge(p);
+          if (isB) below++; if (p.t === 2 && ageOf(p) == null) noage++;
           if (MS.exc && isB) return;
           guests++; c[p.t]++; fd[p.v === false ? 2 : (p.e ? 1 : 0)]++; }); });
+      const act = activeTile(), sg = (key, val, cls) => `<span class="sg ${cls}${act === key ? ' on' : ''}" data-t="${key}">${val}</span>`, on = (k) => act === k ? ' on' : '';
       el.innerHTML = `<div class="msr"><span class="muted">Kids under</span><span class="stp"><button type="button" data-sd="-1" aria-label="Decrease age">−</button><input type="number" id="mAge" min="1" max="18" inputmode="numeric" value="${KID_FREE_UNDER}" aria-label="Kids free below age"><button type="button" data-sd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span><label class="mex"><input type="checkbox" id="mExc"${MS.exc ? ' checked' : ''}> Exclude</label></div>
-      <div class="mst"><div class="ms t1"><b>${guests}</b><small>Guests</small></div><div class="ms t2"><b><span style="color:#9b30c8">${c[0]}</span>/<span style="color:#1a8fd6">${c[1]}</span>/<span style="color:#e08a00">${c[2]}</span></b><small>Women/Men/Kids</small></div><div class="ms t3"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${jf}/${mem.length}</b><small>Joining</small></div><div class="ms t2"><b><span style="color:#128c4a">${fd[0]}</span>/<span style="color:#e08a00">${fd[1]}</span>/<span style="color:#d64550">${fd[2]}</span></b><small>Veg/Egg/Non</small></div></div>`;
+      <div class="mst"><div class="ms t1${on('g')}" data-t="g"><b>${guests}</b><small>Guests</small></div><div class="ms t2"><b>${sg('w', c[0], 'pu')}/${sg('m', c[1], 'bl')}/${sg('k', c[2], 'or')}</b><small>Women/Men/Kids</small></div><div class="ms t3${on('kb')}" data-t="kb"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${sg('j', jf, 'gr')}/${sg('nj', nj, 'rd')}${ns ? '/' + sg('ns', ns, 'or') : ''}</b><small>Joining/Not${ns ? '/Unsure' : ''}</small></div><div class="ms t2"><b>${sg('v', fd[0], 'gr')}/${sg('e', fd[1], 'or')}/${sg('n', fd[2], 'rd')}</b><small>Veg/Egg/Non</small></div></div>`;
     }
     (() => { const el = document.getElementById('mStats'); if (!el) return;
       const setLim = (v) => saveKidFree(v);
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-sd]'); if (b) setLim(KID_FREE_UNDER + (+b.dataset.sd)); });
-      el.addEventListener('change', (e) => { if (e.target.id === 'mAge') setLim(e.target.value); else if (e.target.id === 'mExc') { MS.exc = e.target.checked; try { localStorage.setItem('kp_mstats', JSON.stringify(MS)); } catch (x) { } renderMStats(); } });
+      el.addEventListener('click', (e) => { const t = e.target.closest('[data-t]'); if (t) return tileFilter(t.dataset.t); const b = e.target.closest('[data-sd]'); if (b) setLim(KID_FREE_UNDER + (+b.dataset.sd)); });
+      el.addEventListener('change', (e) => { if (e.target.id === 'mAge') setLim(e.target.value); else if (e.target.id === 'mExc') { MS.exc = e.target.checked; try { localStorage.setItem('kp_mstats', JSON.stringify(MS)); } catch (x) { } renderPayments(); } });
     })();
 
     (() => { const L = document.getElementById('exp-list'); if (!L) return;
@@ -1009,7 +1029,7 @@
     function famPanel(k, m, rs) {
       const P = peopleFrom(m), tot = [0, 0, 0], cnt = [0, 0, 0], IC = ['👩', '👨', '🧒']; P.forEach(p => tot[p.t]++);
       const shown = P.filter(foodMatch).length, list = P.length ? P.map(p => { cnt[p.t]++; if (!foodMatch(p)) return ''; const nm = p.n || (PNM[p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<div class="pp${p.c ? '' : ' off'}"><span>${IC[p.t]}</span><span class="n">${esc(nm)}${ageOf(p) != null ? ` <small class="muted">${ageOf(p)}y${ageOf(p) < KID_FREE_UNDER ? ' · free' : ''}</small>` : ''}</span><span class="dt ${p.v === false ? 'nv' : (p.e ? 'e' : 'v')}"></span><span class="ft2">${p.v === false ? 'Non-veg' : (p.e ? 'Egg' : 'Veg')}</span><span class="chip ${p.c ? 'ok' : 'wait'}">${p.c ? 'Coming' : 'Not coming'}</span></div>`; }).join('') : '<div class="muted">No family added</div>';
-      return `<div class="fh2">${rs === 'no' ? '🚫 Not joining · ' : (rs === 'maybe' ? '❓ Not sure · ' : '')}${mf.food === 'all' ? 'Family members (' + P.length + ')' : FOOD_LBL[mf.food] + ' members (' + shown + ' of ' + P.length + ')'}</div>${list}<div class="acx"><button class="tbtn edt" data-act="edit" data-k="${esc(k)}">Edit member</button></div>`;
+      return `<div class="fh2">${rs === 'no' ? '🚫 Not joining · ' : (rs === 'maybe' ? '❓ Not sure · ' : '')}${!calcOn() ? 'Family members (' + P.length + ')' : (filtLbl() ? filtLbl() + ' members' : 'Members') + ' (' + shown + ' of ' + P.length + ')'}</div>${list}<div class="acx"><button class="tbtn edt" data-act="edit" data-k="${esc(k)}">Edit member</button></div>`;
     }
     function famSub(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const T = [0, 0, 0], C = [0, 0, 0]; m.people.forEach(p => { T[p.t]++; if (p.c) C[p.t]++; }); return T.join('/') === C.join('/') ? '' : `<span class="sub">of ${T.join('/')}</span>`; }
     document.getElementById('mmPeople').addEventListener('input', (e) => { const t = e.target; if (t.dataset.n != null) mmP[+t.dataset.n].n = t.value; else if (t.dataset.a != null) mmP[+t.dataset.a].a = t.value; });
@@ -1498,7 +1518,7 @@
       G.forEach(g => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = g[0];
         b.addEventListener('click', () => { const sel = document.getElementById(g[1]); sel.value = sel.value === g[2] ? 'all' : g[2]; sel.dispatchEvent(new Event('change')); sync(); });
         g.el = b; wrap.appendChild(b); });
-      document.getElementById('mClear').addEventListener('click', () => setTimeout(sync, 0)); sync();
+      document.getElementById('mClear').addEventListener('click', () => setTimeout(sync, 0)); sync(); window.__syncChips = sync;
     })();
     // ---- Food mode: catering vs potluck ----
     const foodMode = () => { const f = (parties[PID] || {}).food; return f === 'catering' || f === 'host' ? f : 'potluck'; };
