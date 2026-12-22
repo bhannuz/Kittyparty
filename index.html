@@ -282,6 +282,7 @@
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
     body.plist #mStats{display:none!important}
+    .ms .dim{color:var(--soft);font-weight:700;font-size:12px}
     #view-payments>summary{gap:6px}#view-payments .mttl{flex:none}#view-payments .mttl small{display:none}@media(min-width:560px){#view-payments .mttl small{display:inline}}
     #view-payments>summary .mflt{flex:1 1 0;min-width:0;margin:0!important}#view-payments .mflt .fb{padding:5px 8px}
     #mAdd{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -923,15 +924,15 @@
     function renderMStats() {
       const el = document.getElementById('mStats'); if (!el) return;
       const mem = Object.keys(groupMembers); if (!mem.length) { el.innerHTML = ''; return; }
-      const c = [0, 0, 0], fd = [0, 0, 0]; let guests = 0, below = 0, noage = 0, jf = 0, nj = 0, ns = 0;
+      const c = [0, 0, 0], fd = [0, 0, 0]; let guests = 0, allp = 0, below = 0, noage = 0, jf = 0, nj = 0, ns = 0;
       mem.forEach(id => { const m = groupMembers[id], rs = rsvpOf(m); if (rs === 'no') nj++; if (rs === 'maybe') ns++; if (rs !== 'yes') return; jf++;
         peopleFrom(m).forEach(p => { if (!p.c) return; const isB = belowAge(p);
-          if (isB) below++; if (p.t === 2 && ageOf(p) == null) noage++;
+          allp++; if (isB) below++; if (p.t === 2 && ageOf(p) == null) noage++;
           if (MS.exc && isB) return;
           guests++; c[p.t]++; fd[p.v === false ? 2 : (p.e ? 1 : 0)]++; }); });
       const act = activeTile(), sg = (key, val, cls) => `<span class="sg ${cls}${act === key ? ' on' : ''}" data-t="${key}">${val}</span>`, on = (k) => act === k ? ' on' : '';
       el.innerHTML = `<div class="msr"><span class="muted">Kids under</span><span class="stp"><button type="button" data-sd="-1" aria-label="Decrease age">−</button><input type="number" id="mAge" min="1" max="18" inputmode="numeric" value="${KID_FREE_UNDER}" aria-label="Kids free below age"><button type="button" data-sd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span><label class="mex"><input type="checkbox" id="mExc"${MS.exc ? ' checked' : ''}> Exclude</label></div>
-      <div class="mst"><div class="ms t1${on('g')}" data-t="g"><b>${guests}</b><small>Guests</small></div><div class="ms t3${on('kb')}" data-t="kb"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${sg('j', jf, 'gr')}/${sg('nj', nj, 'rd')}${ns ? '/' + sg('ns', ns, 'or') : ''}</b><small>Joining/Not${ns ? '/Unsure' : ''}</small></div><div class="ms t2"><b>${sg('w', c[0], 'pu')}/${sg('m', c[1], 'bl')}/${sg('k', c[2], 'or')}</b><small>Women/Men/Kids</small></div><div class="ms t2"><b>${sg('v', fd[0], 'gr')}/${sg('e', fd[1], 'or')}/${sg('n', fd[2], 'rd')}</b><small>Veg/Egg/Non</small></div></div>`;
+      <div class="mst"><div class="ms t1${on('g')}" data-t="g"><b>${guests}<span class="dim">/${allp}</span></b><small>Guests</small></div><div class="ms t3${on('kb')}" data-t="kb"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${sg('j', jf, 'gr')}<span class="dim">/${mem.length}</span></b><small>Families joining${nj ? ' · <span class="sg rd' + (act === 'nj' ? ' on' : '') + '" data-t="nj">' + nj + ' not</span>' : ''}${ns ? ' · <span class="sg or' + (act === 'ns' ? ' on' : '') + '" data-t="ns">' + ns + ' unsure</span>' : ''}</small></div><div class="ms t2"><b>${sg('w', c[0], 'pu')}/${sg('m', c[1], 'bl')}/${sg('k', c[2], 'or')}</b><small>Women/Men/Kids</small></div><div class="ms t2"><b>${sg('v', fd[0], 'gr')}/${sg('e', fd[1], 'or')}/${sg('n', fd[2], 'rd')}</b><small>Veg/Egg/Non</small></div></div>`;
     }
     (() => { const el = document.getElementById('mStats'); if (!el) return;
       const setLim = (v) => saveKidFree(v);
