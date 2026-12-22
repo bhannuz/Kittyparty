@@ -282,6 +282,9 @@
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
     body.plist #mStats{display:none!important}
+    #view-payments>summary{gap:6px}#view-payments .mttl{flex:none}#view-payments .mttl small{display:none}@media(min-width:560px){#view-payments .mttl small{display:inline}}
+    #view-payments>summary .mflt{flex:1 1 0;min-width:0;margin:0!important}#view-payments .mflt .fb{padding:5px 8px}
+    #mAdd{background:var(--pri);color:#fff;border-color:var(--pri)}
     .ms[data-t]{cursor:pointer}.ms.on{box-shadow:0 0 0 2px var(--pri)}.sg{cursor:pointer;padding:0 2px;border-radius:5px}.sg.on{background:var(--pri-soft);box-shadow:0 0 0 1.5px var(--pri)}.sg.pu{color:#a23bd6}.sg.bl{color:#2a9df4}.sg.or{color:#f0900a}.sg.gr{color:#1fa35a}.sg.rd{color:#e5484d}
     body:not(.edit) #mStats .stp{pointer-events:none;opacity:.65}
     #exp-list .mt.xi .kb{width:auto;height:auto;min-width:0;border:none;background:transparent;box-shadow:none;font-size:20px;font-weight:900;line-height:1;padding:0 6px;color:var(--soft)}
@@ -426,16 +429,15 @@
 
     <!-- PAYMENTS -->
     <div id="mStats" class="pane on mstats"></div>
-      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members <small id="mJoinCnt"></small></span><span class="mact"><button type="button" class="sbtn" onclick="event.preventDefault();event.stopPropagation();window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button></span></summary>
-      <div class="card">
-        <div class="mflt">
+      <details id="view-payments" class="pane acc on"><summary><span class="mttl">👥 Members <small id="mJoinCnt"></small></span><div class="mflt">
           <input type="search" id="mSearch" placeholder="Search name" aria-label="Search member">
           <select id="mFPay" aria-label="Payment filter"><option value="all">💰 All status</option><option value="paid">✓ Paid</option><option value="pending">⏳ Pending</option></select>
           <select id="mFJoin" aria-label="Joining filter"><option value="all">🎉 All joining</option><option value="yes">✅ Joining</option><option value="no">❌ Not joining</option><option value="maybe">❓ Not sure</option></select>
           <select id="mFFood" aria-label="Food filter"><option value="all">🍽️ All food</option><option value="nv">🔴 Non veg</option><option value="eg">🟡 Contains egg</option><option value="veg">🟢 Veg only</option></select>
-          <div class="fdd"><button type="button" class="tbtn fb" id="mFBtn" aria-haspopup="true">⚙ Filter <span id="mFCnt"></span> ▾</button><div class="fpn" id="mChips"></div></div>
-          <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search" hidden>🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mClear" aria-label="Clear filters" title="Clear filters">✕</button></div>
-        </div>
+          <div class="fdd"><button type="button" class="tbtn fb" id="mFBtn" aria-haspopup="true" aria-label="Filter" title="Filter">⚙ <span id="mFCnt"></span>▾</button><div class="fpn" id="mChips"></div></div>
+          <div class="ibs"><button type="button" class="tbtn ib" id="mSearchBtn" aria-label="Search member" title="Search" hidden>🔍</button><button type="button" class="tbtn ib" id="mShare" aria-label="Share table" title="Share summary">📤</button><button type="button" class="tbtn ib" id="mAdd" onclick="window.openMemberModal()" aria-label="Add member" title="Add member"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg></button><button type="button" class="tbtn ib" id="mClear" aria-label="Refresh and clear filters" title="Refresh / clear filters">↻</button></div>
+        </div></summary>
+      <div class="card">
         <span id="tableMonthTitle" hidden></span>
         <div id="payments-tbody"></div>
       </div>
@@ -946,6 +948,8 @@
       mn.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (!a) return; close(); if (a.dataset.a === 'edit') window.openExpModal(a.dataset.k); else window.deleteExp(a.dataset.k); });
       document.addEventListener('click', close); window.addEventListener('scroll', close, true);
     })();
+
+    (() => { const sm = document.querySelector('#view-payments > summary'); if (sm) sm.addEventListener('click', (e) => { if (e.target.closest('.mflt')) e.preventDefault(); }, true); })();
     const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) >= KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
     const joinN = (m) => (m && rsvpOf(m) === 'yes') ? famCount(m) : 0;
     const payTotal = () => Object.keys(groupMembers).reduce((t, k) => t + payN(groupMembers[k]), 0);
