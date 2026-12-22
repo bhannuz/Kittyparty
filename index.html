@@ -896,14 +896,14 @@
     const nextSeq = () => Math.max(0, ...Object.values(seqMap())) + 1;
     const famCount = (m) => { const x = split(m); return x.l.t + x.g.t + x.k.t; };
     let KID_FREE_UNDER = 12;
-    const belowAge = (p) => { const a = ageOf(p); return p.t === 2 && a != null && a < KID_FREE_UNDER; };
+    const belowAge = (p) => { const a = ageOf(p); return p.t === 2 && a != null && a <= KID_FREE_UNDER; };
     const foodOk = (p) => mf.food === 'all' || (mf.food === 'nv' ? p.v === false : (mf.food === 'eg' ? (p.v !== false && !!p.e) : (p.v !== false && !p.e)));
     const pplOk = (p) => { const f = mf.ppl; return f === 'all' || f === 'g' || (f === 'w' && p.t === 0) || (f === 'm' && p.t === 1) || (f === 'k' && p.t === 2) || (f === 'kb' && belowAge(p)); };
     const realFilterOn = () => mf.food !== 'all' || (mf.ppl !== 'all' && mf.ppl !== 'g');
     const calcOn = () => realFilterOn() || MS.exc;
     const foodMatch = (p) => !(MS.exc && mf.ppl !== 'kb' && belowAge(p)) && pplOk(p) && foodOk(p);
     const PPL_LBL = { w: 'Women', m: 'Men', k: 'Kids' };
-    const filtLbl = () => { const t = []; if (mf.ppl === 'kb') t.push('Kids below ' + KID_FREE_UNDER); else if (PPL_LBL[mf.ppl]) t.push(PPL_LBL[mf.ppl]); if (mf.food !== 'all') t.push(FOOD_LBL[mf.food]); return t.join(' · '); };
+    const filtLbl = () => { const t = []; if (mf.ppl === 'kb') t.push('Kids up to ' + KID_FREE_UNDER); else if (PPL_LBL[mf.ppl]) t.push(PPL_LBL[mf.ppl]); if (mf.food !== 'all') t.push(FOOD_LBL[mf.food]); return t.join(' · '); };
     const activeTile = () => mf.ppl !== 'all' ? mf.ppl : (mf.food !== 'all' ? { veg: 'v', eg: 'e', nv: 'n' }[mf.food] : ({ yes: 'j', no: 'nj', maybe: 'ns' }[mf.join] || null));
     const tileFilter = (key) => {
       const J = document.getElementById('mFJoin'), Fd = document.getElementById('mFFood'), Pp = document.getElementById('mFPay');
@@ -932,7 +932,7 @@
           guests++; c[p.t]++; fd[p.v === false ? 2 : (p.e ? 1 : 0)]++; }); });
       const act = activeTile(), sg = (key, val, cls) => `<span class="sg ${cls}${act === key ? ' on' : ''}" data-t="${key}">${val}</span>`, on = (k) => act === k ? ' on' : '';
       el.innerHTML = `<div class="msr"><span class="muted">Kids under</span><span class="stp"><button type="button" data-sd="-1" aria-label="Decrease age">−</button><input type="number" id="mAge" min="1" max="18" inputmode="numeric" value="${KID_FREE_UNDER}" aria-label="Kids free below age"><button type="button" data-sd="1" aria-label="Increase age">+</button></span><span class="muted">yrs</span><label class="mex"><input type="checkbox" id="mExc"${MS.exc ? ' checked' : ''}> Exclude</label></div>
-      <div class="mst"><div class="ms t1${on('g')}" data-t="g"><b>${guests}<span class="dim">/${allp}</span></b><small>Guests</small></div><div class="ms t3${on('kb')}" data-t="kb"><b>${below}</b><small>Kids&lt;${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${sg('j', jf, 'gr')}<span class="dim">/${mem.length}</span></b><small>Families joining${nj ? ' · <span class="sg rd' + (act === 'nj' ? ' on' : '') + '" data-t="nj">' + nj + ' not</span>' : ''}${ns ? ' · <span class="sg or' + (act === 'ns' ? ' on' : '') + '" data-t="ns">' + ns + ' unsure</span>' : ''}</small></div><div class="ms t2"><b>${sg('w', c[0], 'pu')}/${sg('m', c[1], 'bl')}/${sg('k', c[2], 'or')}</b><small>Women/Men/Kids</small></div><div class="ms t2"><b>${sg('v', fd[0], 'gr')}/${sg('e', fd[1], 'or')}/${sg('n', fd[2], 'rd')}</b><small>Veg/Egg/Non</small></div></div>`;
+      <div class="mst"><div class="ms t1${on('g')}" data-t="g"><b>${guests}<span class="dim">/${allp}</span></b><small>Guests</small></div><div class="ms t3${on('kb')}" data-t="kb"><b>${below}</b><small>Kids≤${KID_FREE_UNDER}${noage ? ' · ' + noage + ' no age' : ''}</small></div><div class="ms t4"><b>${sg('j', jf, 'gr')}<span class="dim">/${mem.length}</span></b><small>Families joining${nj ? ' · <span class="sg rd' + (act === 'nj' ? ' on' : '') + '" data-t="nj">' + nj + ' not</span>' : ''}${ns ? ' · <span class="sg or' + (act === 'ns' ? ' on' : '') + '" data-t="ns">' + ns + ' unsure</span>' : ''}</small></div><div class="ms t2"><b>${sg('w', c[0], 'pu')}/${sg('m', c[1], 'bl')}/${sg('k', c[2], 'or')}</b><small>Women/Men/Kids</small></div><div class="ms t2"><b>${sg('v', fd[0], 'gr')}/${sg('e', fd[1], 'or')}/${sg('n', fd[2], 'rd')}</b><small>Veg/Egg/Non</small></div></div>`;
     }
     (() => { const el = document.getElementById('mStats'); if (!el) return;
       const setLim = (v) => saveKidFree(v);
@@ -951,7 +951,7 @@
     })();
 
     (() => { const sm = document.querySelector('#view-payments > summary'); if (sm) sm.addEventListener('click', (e) => { if (e.target.closest('.mflt')) e.preventDefault(); }, true); })();
-    const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) >= KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
+    const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) > KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
     const joinN = (m) => (m && rsvpOf(m) === 'yes') ? famCount(m) : 0;
     const payTotal = () => Object.keys(groupMembers).reduce((t, k) => t + payN(groupMembers[k]), 0);
     const perPerson = (total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total / P : (n ? total / n : 0); };
@@ -1033,7 +1033,7 @@
       return '<div class="hrow" style="display:block"><span class="s" style="display:block;margin-bottom:4px">Family members</span><div style="display:flex;flex-wrap:wrap;gap:4px">' + m.people.map(p => { cnt[p.t]++; const nm = p.n || (['Lady', 'Man', 'Kid'][p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<span class="chip ${p.c ? 'ok' : 'wait'}" style="${p.c ? '' : 'text-decoration:line-through;opacity:.6'}">${IC[p.t]} ${esc(nm)} ${p.v === false ? '🔴' : (p.e ? '🟡' : '🟢')}</span>`; }).join('') + '</div></div>'; }
     function famPanel(k, m, rs) {
       const P = peopleFrom(m), tot = [0, 0, 0], cnt = [0, 0, 0], IC = ['👩', '👨', '🧒']; P.forEach(p => tot[p.t]++);
-      const shown = P.filter(foodMatch).length, list = P.length ? P.map(p => { cnt[p.t]++; if (!foodMatch(p)) return ''; const nm = p.n || (PNM[p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<div class="pp${p.c ? '' : ' off'}"><span>${IC[p.t]}</span><span class="n">${esc(nm)}${ageOf(p) != null ? ` <small class="muted">${ageOf(p)}y${ageOf(p) < KID_FREE_UNDER ? ' · free' : ''}</small>` : ''}</span><span class="dt ${p.v === false ? 'nv' : (p.e ? 'e' : 'v')}"></span><span class="ft2">${p.v === false ? 'Non-veg' : (p.e ? 'Egg' : 'Veg')}</span><span class="chip ${p.c ? 'ok' : 'wait'}">${p.c ? 'Coming' : 'Not coming'}</span></div>`; }).join('') : '<div class="muted">No family added</div>';
+      const shown = P.filter(foodMatch).length, list = P.length ? P.map(p => { cnt[p.t]++; if (!foodMatch(p)) return ''; const nm = p.n || (PNM[p.t] + (tot[p.t] > 1 ? ' ' + cnt[p.t] : '')); return `<div class="pp${p.c ? '' : ' off'}"><span>${IC[p.t]}</span><span class="n">${esc(nm)}${ageOf(p) != null ? ` <small class="muted">${ageOf(p)}y${ageOf(p) <= KID_FREE_UNDER ? ' · free' : ''}</small>` : ''}</span><span class="dt ${p.v === false ? 'nv' : (p.e ? 'e' : 'v')}"></span><span class="ft2">${p.v === false ? 'Non-veg' : (p.e ? 'Egg' : 'Veg')}</span><span class="chip ${p.c ? 'ok' : 'wait'}">${p.c ? 'Coming' : 'Not coming'}</span></div>`; }).join('') : '<div class="muted">No family added</div>';
       return `<div class="fh2">${rs === 'no' ? '🚫 Not joining · ' : (rs === 'maybe' ? '❓ Not sure · ' : '')}${!calcOn() ? 'Family members (' + P.length + ')' : (filtLbl() ? filtLbl() + ' members' : 'Members') + ' (' + shown + ' of ' + P.length + ')'}</div>${list}<div class="acx"><button class="tbtn edt" data-act="edit" data-k="${esc(k)}">Edit member</button></div>`;
     }
     function famSub(m) { if (!m || !Array.isArray(m.people) || !m.people.length) return ''; const T = [0, 0, 0], C = [0, 0, 0]; m.people.forEach(p => { T[p.t]++; if (p.c) C[p.t]++; }); return T.join('/') === C.join('/') ? '' : `<span class="sub">of ${T.join('/')}</span>`; }
@@ -1254,7 +1254,7 @@
       const canKf = document.body.classList.contains('edit');
       const kf = '';
       const EX = document.getElementById('exp-sum');
-      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids under ${KID_FREE_UNDER} free <small>(set in Members tab)</small></span>${kf}`;
+      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids up to ${KID_FREE_UNDER} yrs free <small>(set in Members tab)</small></span>${kf}`;
       const L = document.getElementById('exp-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
       else {
@@ -1277,7 +1277,7 @@
       const rows = vis.map(k => { const paid = paidOf(k), net = paid - shareOf(k, total), cls = stOf(k), to = outTr(k).map(x => `<span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span><small>${inr(x.amt)}</small>`).join('') || '–';
         return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k])}</span></div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
       const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.paid)}</td><td>${sgn(tot.paid - tot.sh)}</td><td>${outSum > 0.5 ? inr(outSum) : '–'}</td></tr></tfoot>` : '';
-      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = paying people, after waiving kids under ${KID_FREE_UNDER} (${tot.pp - tot.p} waived of ${tot.pp} joining)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = paying people, after waiving kids up to ${KID_FREE_UNDER} yrs (${tot.pp - tot.p} waived of ${tot.pp} joining)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
       B.onclick = (e) => { const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
@@ -1629,7 +1629,7 @@
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), share = perPerson(total), P = payTotal();
       const items = ids.sort((a, b) => String(expenses[a].date || '').localeCompare(String(expenses[b].date || ''))).map(k => { const e = expenses[k], w = groupMembers[e.paidBy] ? groupMembers[e.paidBy].name : ''; return `• ${e.item} – ${inr(parseFloat(e.amount) || 0)}${w ? ' (' + w + ')' : ''}`; });
       const bal = settlements().map(x => `• ${(groupMembers[x.from] || {}).name} → ${(groupMembers[x.to] || {}).name}: ${inr(x.amt)}`); if (!bal.length) bal.push('✅ All settled');
-      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${P} paying ${P === 1 ? 'person' : 'people'} (kids under ${KID_FREE_UNDER} free)\nPer person *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who pays whom*\n${bal.join('\n')}` + SIGN);
+      waShare(`*${pname()}* 🧾 Expenses\nTotal *${inr(total)}* · ${P} paying ${P === 1 ? 'person' : 'people'} (kids up to ${KID_FREE_UNDER} yrs free)\nPer person *${inr(share)}*\n\n*Items*\n${items.join('\n')}\n\n*Who pays whom*\n${bal.join('\n')}` + SIGN);
     });
     window.shareFood = () => {
       const fm = foodMode(), h = headcount(), L = catList(), p = parties[PID] || {}; let body = '';
