@@ -295,6 +295,20 @@
     .tsr .bt{display:flex;gap:4px}.tsr .bt span{min-width:32px;text-align:center;padding:5px 0;border-radius:8px;border:1.5px solid var(--line);cursor:pointer;font-size:12.5px;font-weight:800;background:var(--bg);user-select:none}.tsr .bt span:active{background:var(--pri-soft)}
     .tsmore{text-align:center;font-size:12px;color:var(--pri);font-weight:800;padding:8px;cursor:pointer;border-top:1px solid var(--line)}.tsmore[hidden]{display:none}
     .tsnote{font-size:11.5px;color:var(--soft);margin:8px 2px 0;line-height:1.5}
+    .tsbar{font-size:12.5px}.tsbar .fb{padding:3px 11px;border-radius:999px}.tsbar .fb.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}.tsfill{flex:1}.tsswipe{font-size:11px}
+    .tstw{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow-x:auto}
+    .tstb{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}.tstb th,.tstb td{padding:0;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card)}
+    .tstb th{font-size:10.5px;color:var(--soft);font-weight:800;padding:6px 4px;text-align:center;line-height:1.2}.tstb th.ag{color:var(--pri);font-size:17px;cursor:pointer;min-width:34px}
+    .tstb td.nm,.tstb th.nm{position:sticky;left:0;z-index:2;text-align:left;min-width:112px;max-width:112px;box-shadow:1px 0 0 var(--line)}
+    .tstb tr.tt td{font-weight:800;cursor:pointer;background:color-mix(in srgb,var(--tc) 16%,var(--card))}.tstb tr.tt td.tot{background:color-mix(in srgb,var(--tc) 26%,var(--card))}
+    .tstb tr.tt td.nm .w{display:flex;align-items:center;gap:6px;padding:9px 6px 9px 8px;border-left:4px solid;overflow:hidden}.tstb tr.tt td.nm i{font-style:normal;font-size:10px;color:var(--soft);transition:transform .15s}.tstb tr.tt.op td.nm i{transform:rotate(90deg)}
+    .tstb tr.mm td.nm .w{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 22px;border-left:4px solid;font-weight:700;overflow:hidden}.tstb tr.mm td.nm .w span:last-child{overflow:hidden;text-overflow:ellipsis}
+    .tstb .dt2{width:7px;height:7px;border-radius:50%;flex:none}
+    .tstb td.c{text-align:center;min-width:76px}.tstb tr.tt td.c,.tstb td.tot{text-align:center}.tstb td.tot{min-width:46px;font-weight:800;font-size:14px;background:var(--bg)}.tstb tr.mm td.tot{font-size:12.5px;font-weight:700}
+    .tstb .cell{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0}
+    .tstb .cell span{width:23px;text-align:center;cursor:pointer;font-size:14px;font-weight:800;user-select:none;line-height:24px}.tstb .cell span:active{background:var(--pri-soft)}
+    .tstb .cell b{min-width:22px;text-align:center;font-size:12.5px;border-left:1.5px solid var(--line);border-right:1.5px solid var(--line);line-height:24px}
+    body:not(.edit) .tstb .cell,body:not(.edit) .tstb th.ag{display:none!important}body.edit .tstb .vn{display:none}
     .tmctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:7px 9px;margin-bottom:8px}
     .tmctl .tmsh{margin-left:auto;border:none;background:var(--pri);color:var(--pri-ink);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer}
     .tmctl .fb{padding:5px 10px;font-size:12.5px;border-radius:999px}.tmctl .fb.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
@@ -509,8 +523,8 @@
       <div class="tmgrid" id="tmGrid"></div>
       <p class="tmout" id="tmOut"></p>
       <div id="tmScore" class="tmscore" hidden>
-        <div class="tsbar"><span class="tssw" data-ts="mode"><i>⇄</i> <b id="tsMode">Teams</b></span><select id="tsGame" aria-label="Game"></select><button type="button" class="tsadd edt" data-ts="addgame" aria-label="Add game" title="Add game">+</button></div>
-        <div class="tslist"><div class="tshd"><span id="tsH1">Team</span><span class="c" id="tsH2">Game</span><span class="c">Total</span><span></span></div><div id="tsRows"></div><div class="tsmore" id="tsMore" hidden></div></div>
+        <div class="tsbar"><span class="muted">Points per tap</span><button type="button" class="tbtn fb on" data-ts="s1">1</button><button type="button" class="tbtn fb" data-ts="s5">5</button><span class="tsfill"></span><span class="muted tsswipe">Swipe for more games</span></div>
+        <div class="tstw"><table class="tstb" id="tsTable"></table></div>
         <p class="tsnote" id="tsNote"></p>
       </div>
     </section>
@@ -1015,7 +1029,7 @@
     }
 
     let TL = null, GMS = {}, PTS = {};
-    const TS = { mode: 't', g: '', all: false };
+    const TS = { open: {}, step: 1 };
     const tlTeams = () => Array.from({ length: (TL && +TL.T) || 0 }, (_, i) => Object.values((TL.teams && TL.teams[i]) || {}));
     const tsSum = (f) => Object.values(PTS || {}).reduce((a, e) => a + (f(e) ? (+e.d || 0) : 0), 0);
     const tsGames = () => Object.keys(GMS || {});
@@ -1034,34 +1048,30 @@
       const box = document.getElementById('tmScore'); if (!box) return;
       if (!TL) { box.hidden = true; return; }
       box.hidden = false;
-      const ids = tsGames(); if (!ids.includes(TS.g)) TS.g = ids.length ? ids[ids.length - 1] : '';
-      document.getElementById('tsGame').innerHTML = ids.length ? ids.map(id => `<option value="${esc(id)}"${id === TS.g ? ' selected' : ''}>${esc(GMS[id].name)}</option>`).join('') : '<option value="">No games yet</option>';
-      document.getElementById('tsMode').textContent = TS.mode === 't' ? 'Teams' : 'Players';
-      document.getElementById('tsH1').textContent = TS.mode === 't' ? 'Team' : 'Player';
-      document.getElementById('tsH2').textContent = TS.g && GMS[TS.g] ? String(GMS[TS.g].name).split(' ')[0].slice(0, 7) : 'Game';
-      const T = tlTeams(); let R = [];
-      if (TS.mode === 't') R = T.map((_, i) => ({ t: i, k: 'Whole team', n: TMC[i].n, c: TMC[i].c, tot: tsSum(e => e.t === i), gp: tsSum(e => e.t === i && e.g === TS.g) }));
-      else T.forEach((t, i) => t.forEach(p => R.push({ t: i, k: p.n, n: p.n, sub: TMC[i].n, c: TMC[i].c, tot: tsSum(e => e.t === i && e.k === p.n), gp: tsSum(e => e.t === i && e.k === p.n && e.g === TS.g) })));
-      R.sort((a, b) => b.tot - a.tot);
-      const show = (TS.mode === 'p' && !TS.all) ? R.slice(0, 6) : R;
-      document.getElementById('tsRows').innerHTML = show.map((r, i) => `<div class="tsr" style="border-color:${r.c}"><span class="nm"><span class="rk">${i + 1}</span><b>${esc(r.n)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="c">${r.gp}</span><span class="tt" style="color:${r.c}">${r.tot}</span><span class="bt edt"><span data-sd="-1" data-t="${r.t}" data-k="${esc(r.k)}">−</span><span data-sd="1" data-t="${r.t}" data-k="${esc(r.k)}">+1</span><span data-sd="5" data-t="${r.t}" data-k="${esc(r.k)}">+5</span></span></div>`).join('');
-      const mo = document.getElementById('tsMore');
-      if (TS.mode === 'p' && R.length > 6) { mo.hidden = false; mo.textContent = TS.all ? 'Show top 6' : `Show all ${R.length} players`; } else mo.hidden = true;
-      document.getElementById('tsNote').innerHTML = !ids.length ? 'Add a game with the + button to start scoring.' : (TS.mode === 't' ? 'Pick the game, then tap <b>+1</b> or <b>+5</b> on a team. Team points are for the whole team. Switch to Players to credit one person, whose points also count in their team total.' : 'Pick the game, then tap <b>+1</b> or <b>+5</b> next to the player. Their points also count in the team total.');
+      const ids = tsGames(), T = tlTeams(), WT = 'Whole team';
+      const tTot = (i, g) => tsSum(e => e.t === i && (g == null || e.g === g)), mTot = (i, k, g) => tsSum(e => e.t === i && e.k === k && (g == null || e.g === g));
+      if (TS.open === undefined) { TS.open = {}; }
+      const order = T.map((_, i) => i).sort((a, b) => tTot(b) - tTot(a));
+      if (!TS.init && order.length) { TS.open[order[0]] = true; TS.init = true; }
+      let h = `<tr><th class="nm">Team / member</th>${ids.map(id => `<th>${esc(String(GMS[id].name).split(' ')[0].slice(0, 8))}</th>`).join('')}<th class="ag edt" data-ts="addgame" title="Add game">+</th><th>Total</th></tr>`;
+      order.forEach((i, r) => { const k = TMC[i], op = !!TS.open[i];
+        h += `<tr class="tt${op ? ' op' : ''}" data-ti="${i}" style="--tc:${k.c}"><td class="nm"><div class="w" style="border-color:${k.c}"><i>▶</i><span>${r + 1}. ${k.n}</span></div></td>${ids.map(id => `<td class="c">${tTot(i, id)}</td>`).join('')}<td></td><td class="tot">${tTot(i)}</td></tr>`;
+        if (op) [WT].concat(T[i].map(p => p.n)).forEach(n => {
+          h += `<tr class="mm"><td class="nm"><div class="w" style="border-color:${k.c}"><span class="dt2" style="background:${n === WT ? 'var(--soft)' : k.c}"></span><span>${esc(n)}</span></div></td>${ids.map(id => { const v = mTot(i, n, id); return `<td class="c"><span class="vn">${v}</span><span class="cell"><span data-sd="-1" data-t="${i}" data-k="${esc(n)}" data-g="${esc(id)}">−</span><b>${v}</b><span data-sd="1" data-t="${i}" data-k="${esc(n)}" data-g="${esc(id)}">+</span></span></td>`; }).join('')}<td></td><td class="tot">${mTot(i, n)}</td></tr>`; }); });
+      document.getElementById('tsTable').innerHTML = h;
+      document.getElementById('tsNote').innerHTML = ids.length ? 'Tap a team row to open its members. Each member has − and + under every game. "Whole team" is for points nobody earned alone. The team row is the sum of its members and the Total column adds all games.' : 'No games yet. Tap + in the table header (edit mode) to add the first game.';
     }
-    (() => { const box = document.getElementById('tmScore'); if (!box) return;
+    (() => { const box = document.getElementById('tmScore'); if (!box) return; TS.step = 1;
       box.addEventListener('click', (e) => {
         const ts = e.target.closest('[data-ts]'); if (ts) { const a = ts.dataset.ts;
-          if (a === 'mode') { TS.mode = TS.mode === 't' ? 'p' : 't'; renderScores(); }
-          else if (a === 'addgame') { const nm = (prompt('Game name') || '').trim(); if (nm) push(gref('team_games'), { name: nm.slice(0, 40) }).then(r => { TS.g = r.key; }).catch(() => alert('Could not add the game.')); }
+          if (a === 's1' || a === 's5') { TS.step = a === 's1' ? 1 : 5; box.querySelectorAll('[data-ts=s1],[data-ts=s5]').forEach(b => b.classList.toggle('on', b === ts)); }
+          else if (a === 'addgame') { const nm = (prompt('Game name') || '').trim(); if (nm) push(gref('team_games'), { name: nm.slice(0, 40) }).catch(() => alert('Could not add the game.')); }
           return; }
-        if (e.target.id === 'tsMore') { TS.all = !TS.all; return renderScores(); }
-        const sd = e.target.closest('[data-sd]'); if (!sd) return;
-        if (!TS.g) return alert('Add a game first.');
-        const t = +sd.dataset.t, k = sd.dataset.k; let d = +sd.dataset.sd;
-        if (d < 0) { const cur = tsSum(x => x.t === t && x.k === k && x.g === TS.g); if (cur <= 0) return; d = -1; }
-        push(gref('team_pts'), { t, k, d, g: TS.g }).catch(() => alert('Could not save the points.')); });
-      box.addEventListener('change', (e) => { if (e.target.id === 'tsGame') { TS.g = e.target.value; renderScores(); } });
+        const sd = e.target.closest('[data-sd]'); if (sd) {
+          const t = +sd.dataset.t, k = sd.dataset.k, g = sd.dataset.g; let d = (+sd.dataset.sd) * TS.step;
+          if (d < 0) { const cur = tsSum(x => x.t === t && x.k === k && x.g === g); if (cur <= 0) return; d = -Math.min(TS.step, cur); }
+          return void push(gref('team_pts'), { t, k, d, g }).catch(() => alert('Could not save the points.')); }
+        const tr = e.target.closest('tr.tt'); if (tr) { const i = +tr.dataset.ti; TS.open[i] = !TS.open[i]; renderScores(); } });
     })();
     function renderTeams(force) {
       const grid = document.getElementById('tmGrid'); if (!grid) return;
