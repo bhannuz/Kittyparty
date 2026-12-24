@@ -309,6 +309,9 @@
     .tstb .cell span{width:23px;text-align:center;cursor:pointer;font-size:14px;font-weight:800;user-select:none;line-height:24px}.tstb .cell span:active{background:var(--pri-soft)}
     .tstb .cell b{min-width:22px;text-align:center;font-size:12.5px;border-left:1.5px solid var(--line);border-right:1.5px solid var(--line);line-height:24px}
     body:not(.edit) .tstb .cell,body:not(.edit) .tstb th.ag{display:none!important}body.edit .tstb .vn{display:none}
+    .tsedit{display:flex;gap:6px;margin-bottom:8px}.tsedit[hidden]{display:none}.tsedit input{flex:1;min-width:0;font-size:16px;padding:7px 10px;border-radius:10px}
+    .tsedit button{border:none;border-radius:10px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer}.tsedit .tsok{background:var(--pri);color:var(--pri-ink)}.tsedit .tsno{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+    body.edit .tstb th.gh{cursor:pointer;color:var(--pri)}body.edit .tstb th.gh::after{content:" ▾"}
     .tmctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:7px 9px;margin-bottom:8px}
     .tmctl .tmsh{margin-left:auto;border:none;background:var(--pri);color:var(--pri-ink);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer}
     .tmctl .fb{padding:5px 10px;font-size:12.5px;border-radius:999px}.tmctl .fb.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
@@ -524,6 +527,7 @@
       <p class="tmout" id="tmOut"></p>
       <div id="tmScore" class="tmscore" hidden>
         <div class="tsbar"><span class="muted">Points per tap</span><button type="button" class="tbtn fb on" data-ts="s1">1</button><button type="button" class="tbtn fb" data-ts="s5">5</button><span class="tsfill"></span><span class="muted tsswipe">Swipe for more games</span></div>
+        <div class="tsedit" id="tsEdit" hidden><input id="tsEditIn" maxlength="40" placeholder="Game name" autocomplete="off"><button type="button" class="tsok" data-ts="save">Save</button><button type="button" class="tsno" data-ts="cancel">Cancel</button></div>
         <div class="tstw"><table class="tstb" id="tsTable"></table></div>
         <p class="tsnote" id="tsNote"></p>
       </div>
@@ -1044,6 +1048,24 @@
       document.getElementById('tmOut').innerHTML = '';
       renderScores();
     }
+
+    let tsEditId = null;
+    const tsOpenEdit = (id) => { tsEditId = id; const bx = document.getElementById('tsEdit'), inp = document.getElementById('tsEditIn'); bx.hidden = false; inp.value = id && GMS[id] ? GMS[id].name : ''; inp.focus(); };
+    const tsCloseEdit = () => { document.getElementById('tsEdit').hidden = true; tsEditId = null; };
+    const tsSaveEdit = () => { const nm = document.getElementById('tsEditIn').value.trim().slice(0, 40); if (!nm) return alert('Enter a game name.');
+      const done = () => tsCloseEdit();
+      if (tsEditId) update(gref('team_games/' + tsEditId), { name: nm }).then(done).catch(() => alert('Could not rename the game.'));
+      else push(gref('team_games'), { name: nm }).then(done).catch(() => alert('Could not add the game.')); };
+    const tsDeleteGame = (id) => { if (!GMS[id] || !confirm(`Delete "${GMS[id].name}" and all points scored in it?`)) return;
+      const upd = {}; Object.keys(PTS || {}).forEach(k => { if (PTS[k].g === id) upd[k] = null; });
+      Promise.all([Object.keys(upd).length ? update(gref('team_pts'), upd) : null, remove(gref('team_games/' + id))]).catch(() => alert('Could not delete the game.')); };
+    const gmMenu = document.createElement('div'); gmMenu.className = 'kbm'; gmMenu.hidden = true; document.body.appendChild(gmMenu);
+    function tsMenu(th) { const id = th.dataset.gid;
+      gmMenu.innerHTML = `<button type="button" data-a="ren">✏️ Rename game</button><button type="button" data-a="del">🗑️ Delete game</button>`; gmMenu.dataset.id = id;
+      const r = th.getBoundingClientRect(); gmMenu.style.top = (r.bottom + 4) + 'px'; gmMenu.style.left = Math.max(8, Math.min(window.innerWidth - 170, r.left)) + 'px'; gmMenu.style.right = 'auto'; gmMenu.hidden = false; }
+    gmMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const id = gmMenu.dataset.id; gmMenu.hidden = true; if (b.dataset.a === 'ren') tsOpenEdit(id); else tsDeleteGame(id); });
+    document.addEventListener('click', () => { gmMenu.hidden = true; }); window.addEventListener('scroll', () => { gmMenu.hidden = true; }, true);
+    document.getElementById('tsEditIn') && document.getElementById('tsEditIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tsSaveEdit(); } else if (e.key === 'Escape') tsCloseEdit(); });
     function renderScores() {
       const box = document.getElementById('tmScore'); if (!box) return;
       if (!TL) { box.hidden = true; return; }
@@ -1053,7 +1075,7 @@
       if (TS.open === undefined) { TS.open = {}; }
       const order = T.map((_, i) => i).sort((a, b) => tTot(b) - tTot(a));
       if (!TS.init && order.length) { TS.open[order[0]] = true; TS.init = true; }
-      let h = `<tr><th class="nm">Team / member</th>${ids.map(id => `<th>${esc(String(GMS[id].name).split(' ')[0].slice(0, 8))}</th>`).join('')}<th class="ag edt" data-ts="addgame" title="Add game">+</th><th>Total</th></tr>`;
+      let h = `<tr><th class="nm">Team / member</th>${ids.map(id => `<th class="gh" data-gid="${esc(id)}" title="${esc(GMS[id].name)}">${esc(String(GMS[id].name).split(' ')[0].slice(0, 8))}</th>`).join('')}<th class="ag edt" data-ts="addgame" title="Add game">+</th><th>Total</th></tr>`;
       order.forEach((i, r) => { const k = TMC[i], op = !!TS.open[i];
         h += `<tr class="tt${op ? ' op' : ''}" data-ti="${i}" style="--tc:${k.c}"><td class="nm"><div class="w" style="border-color:${k.c}"><i>▶</i><span>${r + 1}. ${k.n}</span></div></td>${ids.map(id => `<td class="c">${tTot(i, id)}</td>`).join('')}<td></td><td class="tot">${tTot(i)}</td></tr>`;
         if (op) [WT].concat(T[i].map(p => p.n)).forEach(n => {
@@ -1065,8 +1087,11 @@
       box.addEventListener('click', (e) => {
         const ts = e.target.closest('[data-ts]'); if (ts) { const a = ts.dataset.ts;
           if (a === 's1' || a === 's5') { TS.step = a === 's1' ? 1 : 5; box.querySelectorAll('[data-ts=s1],[data-ts=s5]').forEach(b => b.classList.toggle('on', b === ts)); }
-          else if (a === 'addgame') { const nm = (prompt('Game name') || '').trim(); if (nm) push(gref('team_games'), { name: nm.slice(0, 40) }).catch(() => alert('Could not add the game.')); }
+          else if (a === 'addgame') tsOpenEdit(null);
+          else if (a === 'cancel') tsCloseEdit();
+          else if (a === 'save') tsSaveEdit();
           return; }
+        const gh = e.target.closest('th.gh'); if (gh && document.body.classList.contains('edit')) { e.stopPropagation(); tsMenu(gh); return; }
         const sd = e.target.closest('[data-sd]'); if (sd) {
           const t = +sd.dataset.t, k = sd.dataset.k, g = sd.dataset.g; let d = (+sd.dataset.sd) * TS.step;
           if (d < 0) { const cur = tsSum(x => x.t === t && x.k === k && x.g === g); if (cur <= 0) return; d = -Math.min(TS.step, cur); }
