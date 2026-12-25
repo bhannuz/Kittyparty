@@ -322,6 +322,7 @@
     .tmctl .tmkids select{width:auto;min-width:0;padding:4px 4px;font-size:15px;font-weight:800;border-radius:8px;margin:0}
     .tmctl .tbtn.fb{padding:4px 9px;font-size:12px}.tmctl .tbtn.ib{width:34px;height:34px;padding:0;font-size:16px}
     .tmhost{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}.tmhost[hidden]{display:none}.tmhost input{width:100%;font-size:16px;padding:6px 10px;border-radius:10px;margin:0 0 6px;box-sizing:border-box}
+    .tmhrow{display:flex;gap:6px;align-items:center}.tmhrow select{flex:1;min-width:0;font-size:14px;padding:6px 8px;border-radius:10px;margin:0}.tmhrow .ib{width:36px;height:36px;padding:0;font-size:17px;flex:none}
     .tmhc{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow-y:auto}.tmhc .fb{padding:4px 10px;font-size:12.5px;border-radius:999px}.tmhc .fb.on{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}.tmctl .tbtn.ib.on{background:var(--pri-soft);border-color:var(--pri)}
     .tmsum{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--soft);font-weight:700;margin:0 2px 8px}.tmsum .ok{color:#1fa35a}
     .tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -530,7 +531,7 @@
     <!-- TEAMS -->
     <section id="view-teams" class="pane">
       <div class="tmctl"><span class="muted" title="Number of teams">👥</span><span class="stp"><button type="button" data-tm="minus" aria-label="Fewer teams">−</button><input type="number" id="tmN" min="2" max="8" inputmode="numeric" value="3" aria-label="Number of teams"><button type="button" data-tm="plus" aria-label="More teams">+</button></span><span class="tmkids"><span class="muted" title="Kids age rule">👶</span><select id="tmOp" aria-label="Exclude kids by age"><option value="">off</option><option value="<=">≤</option><option value="<">&lt;</option><option value="=">=</option><option value=">=">≥</option><option value=">">&gt;</option><option value="!=">≠</option></select><span class="stp"><button type="button" data-tm="kminus" aria-label="Lower age">−</button><input type="number" id="tmAge" min="1" max="18" inputmode="numeric" value="10" aria-label="Age"><button type="button" data-tm="kplus" aria-label="Raise age">+</button></span></span><button type="button" class="tbtn fb on" data-tm="spread" id="tmSpread" title="Split family members into different teams">Split families</button><button type="button" class="tbtn ib" data-tm="hosts" id="tmHostBtn" aria-label="Choose game hosts" title="Hosts: people who run the games and are not in a team">🎤</button><button type="button" class="tmsh" data-tm="shuffle" aria-label="Shuffle teams" title="Shuffle teams">🔀</button><button type="button" class="tbtn ib edt" data-tm="lock" id="tmLock" aria-label="Lock teams" title="Lock teams">🔒</button></div>
-      <div class="tmhost" id="tmHost" hidden><input type="search" id="tmHostQ" placeholder="Search name" autocomplete="off" aria-label="Search guests"><div class="tmhc" id="tmHostList"></div><p class="muted" style="margin:6px 0 0;font-size:11.5px">Pick up to 2 hosts. They run the games and are left out of every team.</p></div>
+      <div class="tmhost" id="tmHost" hidden><div class="tmhrow"><select id="tmH1" aria-label="Host 1"></select><select id="tmH2" aria-label="Host 2"></select><button type="button" class="tbtn ib" data-tm="hostlock" id="tmHostLock" aria-label="Fix hosts" title="Fix hosts">🔓</button></div><p class="muted" style="margin:6px 0 0;font-size:11.5px">Hosts run the games and are left out of every team. Tap the lock to fix them.</p></div>
       <p class="tmsum" id="tmSum"></p>
       <div class="tmgrid" id="tmGrid"></div>
       <p class="tmout" id="tmOut"></p>
@@ -1018,11 +1019,11 @@
 
     const TMC = [{ n: 'Red', c: '#e5484d', e: '🔴' }, { n: 'Blue', c: '#2a9df4', e: '🔵' }, { n: 'Green', c: '#1fa35a', e: '🟢' }, { n: 'Orange', c: '#f0900a', e: '🟠' }, { n: 'Purple', c: '#a23bd6', e: '🟣' }, { n: 'Yellow', c: '#d4a017', e: '🟡' }, { n: 'Brown', c: '#8d6e63', e: '🟤' }, { n: 'Grey', c: '#7b8794', e: '⚪' }];
     const TMT = ['#a23bd6', '#2a9df4', '#f0900a', '#f0900a'];
-    const TM = { T: 3, age: 10, op: '', hosts: [], hostOpen: false, hostQ: '', spread: true, teams: null, sig: '', left: [] };
-    try { const sv = JSON.parse(localStorage.getItem('kp_teamset') || 'null'); if (sv) { TM.T = Math.max(2, Math.min(8, +sv.T || 3));  TM.spread = sv.spread !== false; TM.age = Math.max(1, Math.min(18, +sv.age || 10)); if (['', '<=', '<', '=', '>=', '>', '!='].includes(sv.op)) TM.op = sv.op; if (Array.isArray(sv.hosts)) TM.hosts = sv.hosts.slice(0, 2); } } catch (e) { }
+    const TM = { T: 3, age: 10, op: '', hosts: [], hostOpen: false, hostFixed: false, spread: true, teams: null, sig: '', left: [] };
+    try { const sv = JSON.parse(localStorage.getItem('kp_teamset') || 'null'); if (sv) { TM.T = Math.max(2, Math.min(8, +sv.T || 3));  TM.spread = sv.spread !== false; TM.age = Math.max(1, Math.min(18, +sv.age || 10)); if (['', '<=', '<', '=', '>=', '>', '!='].includes(sv.op)) TM.op = sv.op; if (Array.isArray(sv.hosts)) TM.hosts = sv.hosts.slice(0, 2); TM.hostFixed = !!sv.hostFixed; } } catch (e) { }
     const OPS = { '': 'off', '<=': '≤', '<': '<', '=': '=', '>=': '≥', '>': '>', '!=': '≠' };
     const tmCmp = (a, op, n) => op === '<=' ? a <= n : op === '<' ? a < n : op === '=' ? a === n : op === '>=' ? a >= n : op === '>' ? a > n : a !== n;
-    const tmSave = () => { try { localStorage.setItem('kp_teamset', JSON.stringify({ T: TM.T, age: TM.age, op: TM.op, hosts: TM.hosts, spread: TM.spread })); } catch (e) { } };
+    const tmSave = () => { try { localStorage.setItem('kp_teamset', JSON.stringify({ T: TM.T, age: TM.age, op: TM.op, hosts: TM.hosts, hostFixed: TM.hostFixed, spread: TM.spread })); } catch (e) { } };
     const tmShuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     function tmPool() {
       const pool = [], left = [], cand = [], hosts = []; let skipKids = 0;
@@ -1122,7 +1123,11 @@
       document.getElementById('tmN').value = TM.T; document.getElementById('tmAge').value = TM.age; document.getElementById('tmOp').value = TM.op;
       const sp = document.getElementById('tmSpread'); sp.textContent = TM.spread ? 'Split families' : 'Families together'; sp.classList.toggle('on', TM.spread);
       { const hp = document.getElementById('tmHost'); hp.hidden = !TM.hostOpen; document.getElementById('tmHostBtn').classList.toggle('on', TM.hosts.length > 0);
-        if (TM.hostOpen) { const q = TM.hostQ.toLowerCase(); document.getElementById('tmHostList').innerHTML = cand.filter(c => !q || c.name.toLowerCase().includes(q)).slice(0, 60).map(c => `<button type="button" class="tbtn fb${TM.hosts.includes(c.key) ? ' on' : ''}" data-host="${esc(c.key)}">${esc(c.name)}</button>`).join('') || '<span class="muted">No match</span>'; } }
+        if (TM.hostOpen) { const sorted = cand.slice().sort((x, y) => x.name.localeCompare(y.name));
+          [0, 1].forEach(n => { const sel = document.getElementById('tmH' + (n + 1)), other = TM.hosts[1 - n] || '';
+            sel.innerHTML = `<option value="">${n ? 'Host 2 (optional)' : 'Host 1'}</option>` + sorted.filter(c => c.key !== other).map(c => `<option value="${esc(c.key)}"${TM.hosts[n] === c.key ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+            sel.disabled = TM.hostFixed; });
+          const lk = document.getElementById('tmHostLock'); lk.textContent = TM.hostFixed ? '🔒' : '🔓'; lk.title = TM.hostFixed ? 'Hosts are fixed. Tap to change them' : 'Fix hosts'; lk.classList.toggle('on', TM.hostFixed); } }
       const sizes = TM.teams.map(t => t.p.length), mx = Math.max(...sizes), mn = Math.min(...sizes);
       document.getElementById('tmSum').innerHTML = `<span>${pool.length} guests · ${sizes.join(' / ')}</span><span class="${mx - mn <= 1 ? 'ok' : ''}">${pool.length ? (mx - mn <= 1 ? 'Balanced' : 'Uneven') : ''}</span>`;
       if (!pool.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No guests are coming yet.</div>'; }
@@ -1138,6 +1143,7 @@
         else if (a === 'kplus') TM.age = Math.min(18, TM.age + 1); else if (a === 'kminus') TM.age = Math.max(1, TM.age - 1);
         else if (a === 'spread') TM.spread = !TM.spread;
         else if (a === 'hosts') { TM.hostOpen = !TM.hostOpen; return renderTeams(); }
+        else if (a === 'hostlock') { TM.hostFixed = !TM.hostFixed; tmSave(); return renderTeams(); }
         else if (a === 'lock') {
           if (TL) { if (!confirm('Unlock the teams? This also clears all games and points.')) return; Promise.all([remove(gref('team_lock')), remove(gref('team_pts')), remove(gref('team_games'))]).catch(() => alert('Could not unlock.')); return; }
           if (!TM.teams || !TM.teams.some(t => t.p.length)) return alert('Shuffle teams first.');
@@ -1146,10 +1152,7 @@
         else if (a === 'share' && TL) { const T = tlTeams(), sc = T.map((_, i) => tsSum(e => e.t === i)); const rows = T.map((t, i) => `${TMC[i].e} *${TMC[i].n} Team* (${t.length}) · ${sc[i]} pts\n` + t.slice().sort((x, y) => x.t - y.t || String(x.n).localeCompare(String(y.n))).map(p => '• ' + p.n).join('\n')).join('\n\n'); return waShare(`*${pname()}* 🎲 Teams\n\n${rows}`); }
         else if (a === 'share') { const rows = TM.teams ? TM.teams.map((t, i) => `${TMC[i].e} *${TMC[i].n} Team* (${t.p.length})\n` + t.p.slice().sort((x, y) => x.t - y.t || x.name.localeCompare(y.name)).map(p => '• ' + p.name).join('\n')).join('\n\n') : ''; if (!rows) return alert('No teams to share yet.'); return waShare(`*${pname()}* 🎲 Teams\n\n${rows}`); }
         tmSave(); renderTeams(a === 'shuffle'); });
-      el.addEventListener('click', (e) => { const h = e.target.closest('[data-host]'); if (!h) return; const k = h.dataset.host, i = TM.hosts.indexOf(k);
-        if (i >= 0) TM.hosts.splice(i, 1); else { if (TM.hosts.length >= 2) return alert('Choose at most 2 hosts.'); TM.hosts.push(k); } tmSave(); renderTeams(true); });
-      el.addEventListener('input', (e) => { if (e.target.id === 'tmHostQ') { TM.hostQ = e.target.value; renderTeams(); } });
-      el.addEventListener('change', (e) => { if (e.target.id === 'tmAge') { TM.age = Math.max(1, Math.min(18, Math.round(+e.target.value) || TM.age)); tmSave(); renderTeams(); } else if (e.target.id === 'tmOp') { TM.op = e.target.value; tmSave(); renderTeams(); } else if (e.target.id === 'tmN') { TM.T = Math.max(2, Math.min(8, Math.round(+e.target.value) || TM.T)); tmSave(); renderTeams(); } });
+      el.addEventListener('change', (e) => { if (e.target.id === 'tmH1' || e.target.id === 'tmH2') { TM.hosts = [document.getElementById('tmH1').value, document.getElementById('tmH2').value].filter(Boolean); tmSave(); renderTeams(true); } else if (e.target.id === 'tmAge') { TM.age = Math.max(1, Math.min(18, Math.round(+e.target.value) || TM.age)); tmSave(); renderTeams(); } else if (e.target.id === 'tmOp') { TM.op = e.target.value; tmSave(); renderTeams(); } else if (e.target.id === 'tmN') { TM.T = Math.max(2, Math.min(8, Math.round(+e.target.value) || TM.T)); tmSave(); renderTeams(); } });
     })();
     const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) > KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
     const joinN = (m) => (m && rsvpOf(m) === 'yes') ? famCount(m) : 0;
