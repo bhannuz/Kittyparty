@@ -527,7 +527,7 @@
 
     <!-- TEAMS -->
     <section id="view-teams" class="pane">
-      <div class="tmctl"><span class="muted" title="Number of teams">👥</span><span class="stp"><button type="button" data-tm="minus" aria-label="Fewer teams">−</button><input type="number" id="tmN" min="2" max="8" inputmode="numeric" value="3" aria-label="Number of teams"><button type="button" data-tm="plus" aria-label="More teams">+</button></span><span class="tmkids"><span class="muted" title="Kids age rule">👶</span><select id="tmOp" aria-label="Age rule"><option value="<=">≤</option><option value="<">&lt;</option><option value="=">=</option><option value=">=">≥</option><option value=">">&gt;</option><option value="!=">≠</option></select><span class="stp"><button type="button" data-tm="kminus" aria-label="Lower age">−</button><input type="number" id="tmAge" min="1" max="18" inputmode="numeric" value="10" aria-label="Age"><button type="button" data-tm="kplus" aria-label="Raise age">+</button></span></span><button type="button" class="tbtn fb on" data-tm="spread" id="tmSpread" title="Split family members into different teams">Split families</button><button type="button" class="tmsh" data-tm="shuffle" aria-label="Shuffle teams" title="Shuffle teams">🔀</button><button type="button" class="tbtn ib edt" data-tm="lock" id="tmLock" aria-label="Lock teams" title="Lock teams">🔒</button></div>
+      <div class="tmctl"><span class="muted" title="Number of teams">👥</span><span class="stp"><button type="button" data-tm="minus" aria-label="Fewer teams">−</button><input type="number" id="tmN" min="2" max="8" inputmode="numeric" value="3" aria-label="Number of teams"><button type="button" data-tm="plus" aria-label="More teams">+</button></span><span class="tmkids"><span class="muted" title="Kids age rule">👶</span><select id="tmOp" aria-label="Exclude kids by age"><option value="">off</option><option value="<=">≤</option><option value="<">&lt;</option><option value="=">=</option><option value=">=">≥</option><option value=">">&gt;</option><option value="!=">≠</option></select><span class="stp"><button type="button" data-tm="kminus" aria-label="Lower age">−</button><input type="number" id="tmAge" min="1" max="18" inputmode="numeric" value="10" aria-label="Age"><button type="button" data-tm="kplus" aria-label="Raise age">+</button></span></span><button type="button" class="tbtn fb on" data-tm="spread" id="tmSpread" title="Split family members into different teams">Split families</button><button type="button" class="tmsh" data-tm="shuffle" aria-label="Shuffle teams" title="Shuffle teams">🔀</button><button type="button" class="tbtn ib edt" data-tm="lock" id="tmLock" aria-label="Lock teams" title="Lock teams">🔒</button></div>
       <p class="tmsum" id="tmSum"></p>
       <div class="tmgrid" id="tmGrid"></div>
       <p class="tmout" id="tmOut"></p>
@@ -1015,9 +1015,9 @@
 
     const TMC = [{ n: 'Red', c: '#e5484d', e: '🔴' }, { n: 'Blue', c: '#2a9df4', e: '🔵' }, { n: 'Green', c: '#1fa35a', e: '🟢' }, { n: 'Orange', c: '#f0900a', e: '🟠' }, { n: 'Purple', c: '#a23bd6', e: '🟣' }, { n: 'Yellow', c: '#d4a017', e: '🟡' }, { n: 'Brown', c: '#8d6e63', e: '🟤' }, { n: 'Grey', c: '#7b8794', e: '⚪' }];
     const TMT = ['#a23bd6', '#2a9df4', '#f0900a', '#f0900a'];
-    const TM = { T: 3, age: 10, op: '<=', spread: true, teams: null, sig: '', left: [] };
-    try { const sv = JSON.parse(localStorage.getItem('kp_teamset') || 'null'); if (sv) { TM.T = Math.max(2, Math.min(8, +sv.T || 3));  TM.spread = sv.spread !== false; TM.age = Math.max(1, Math.min(18, +sv.age || 10)); if (['<=', '<', '=', '>=', '>', '!='].includes(sv.op)) TM.op = sv.op; } } catch (e) { }
-    const OPS = { '<=': '≤', '<': '<', '=': '=', '>=': '≥', '>': '>', '!=': '≠' };
+    const TM = { T: 3, age: 10, op: '', spread: true, teams: null, sig: '', left: [] };
+    try { const sv = JSON.parse(localStorage.getItem('kp_teamset') || 'null'); if (sv) { TM.T = Math.max(2, Math.min(8, +sv.T || 3));  TM.spread = sv.spread !== false; TM.age = Math.max(1, Math.min(18, +sv.age || 10)); if (['', '<=', '<', '=', '>=', '>', '!='].includes(sv.op)) TM.op = sv.op; } } catch (e) { }
+    const OPS = { '': 'off', '<=': '≤', '<': '<', '=': '=', '>=': '≥', '>': '>', '!=': '≠' };
     const tmCmp = (a, op, n) => op === '<=' ? a <= n : op === '<' ? a < n : op === '=' ? a === n : op === '>=' ? a >= n : op === '>' ? a > n : a !== n;
     const tmSave = () => { try { localStorage.setItem('kp_teamset', JSON.stringify({ T: TM.T, age: TM.age, op: TM.op, spread: TM.spread })); } catch (e) { } };
     const tmShuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1027,7 +1027,8 @@
         L.forEach((p, i) => { seen[p.t]++; const nm = (p.n && p.n.trim()) || `${m.name} · ${PNM[p.t]}${tot[p.t] > 1 ? ' ' + seen[p.t] : ''}`;
           if (!p.c) { left.push(nm); return; }
           const a = ageOf(p);
-          pool.push({ key: id + ':' + i, t: p.t, g: (p.t === 2 && a != null && tmCmp(a, TM.op, TM.age)) ? 3 : p.t, fam: id, name: nm, age: a }); }); });
+          if (p.t === 2 && TM.op && a != null && tmCmp(a, TM.op, TM.age)) { skipKids++; return; }
+          pool.push({ key: id + ':' + i, t: p.t, g: p.t, fam: id, name: nm, age: a }); }); });
       return { pool, left, skipKids };
     }
     function tmBuild(pool) {
@@ -1051,7 +1052,7 @@
       document.getElementById('tmN').value = T.length;
       document.getElementById('tmSum').innerHTML = `<span>${T.reduce((a, t) => a + t.length, 0)} guests · ${T.map(t => t.length).join(' / ')}</span><span class="ok">🔒 Teams locked</span>`;
       document.getElementById('tmGrid').innerHTML = T.map((t, i) => { const k = TMC[i], c = [0, 0, 0, 0]; t.forEach(p => c[p.g != null ? p.g : p.t]++);
-        return `<div class="tmc" style="border-color:${k.c}"><div class="tmh" style="background:${k.c}2e;color:var(--ink)"><span><i class="dt" style="background:${k.c}"></i>${k.n} Team</span><small>${t.length}</small></div><div class="tmk"><span style="color:${TMT[0]}">${c[0]}W</span><span style="color:${TMT[1]}">${c[1]}M</span><span style="color:${TMT[2]}">${c[2]}K</span><span style="color:${TMT[3]}">${c[3]}k</span></div><div class="tml">${t.slice().sort((a, b) => (a.g != null ? a.g : a.t) - (b.g != null ? b.g : b.t) || String(a.n).localeCompare(String(b.n))).map(p => { const g = p.g != null ? p.g : p.t; return `<div class="tp"><i style="background:${TMT[g]}"></i><span>${esc(p.n)}${p.a != null ? ` <small>${p.a}y</small>` : ''}${g === 3 ? ` <small class="yk">${OPS[TL.op] || '≤'}${TL.lim || ''}</small>` : ''}</span></div>`; }).join('')}</div></div>`; }).join('');
+        return `<div class="tmc" style="border-color:${k.c}"><div class="tmh" style="background:${k.c}2e;color:var(--ink)"><span><i class="dt" style="background:${k.c}"></i>${k.n} Team</span><small>${t.length}</small></div><div class="tmk"><span style="color:${TMT[0]}">${c[0]}W</span><span style="color:${TMT[1]}">${c[1]}M</span><span style="color:${TMT[2]}">${c[2]}K</span></div><div class="tml">${t.slice().sort((a, b) => (a.g != null ? a.g : a.t) - (b.g != null ? b.g : b.t) || String(a.n).localeCompare(String(b.n))).map(p => { const g = p.g != null ? p.g : p.t; return `<div class="tp"><i style="background:${TMT[g]}"></i><span>${esc(p.n)}${p.a != null ? ` <small>${p.a}y</small>` : ''}</span></div>`; }).join('')}</div></div>`; }).join('');
       document.getElementById('tmOut').innerHTML = '';
       renderScores();
     }
@@ -1118,8 +1119,8 @@
       document.getElementById('tmSum').innerHTML = `<span>${pool.length} guests · ${sizes.join(' / ')}</span><span class="${mx - mn <= 1 ? 'ok' : ''}">${pool.length ? (mx - mn <= 1 ? 'Balanced' : 'Uneven') : ''}</span>`;
       if (!pool.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No guests are coming yet.</div>'; }
       else grid.innerHTML = TM.teams.map((t, i) => { const k = TMC[i];
-        return `<div class="tmc" style="border-color:${k.c}"><div class="tmh" style="background:${k.c}2e;color:var(--ink)"><span><i class="dt" style="background:${k.c}"></i>${k.n} Team</span><small>${t.p.length}</small></div><div class="tmk"><span style="color:${TMT[0]}">${t.c[0]}W</span><span style="color:${TMT[1]}">${t.c[1]}M</span><span style="color:${TMT[2]}">${t.c[2]}K</span><span style="color:${TMT[3]}">${t.c[3]}k</span></div><div class="tml">${t.p.slice().sort((a, b) => a.g - b.g || a.name.localeCompare(b.name)).map(p => `<div class="tp"><i style="background:${TMT[p.g]}"></i><span>${esc(p.name)}${p.age != null ? ` <small>${p.age}y</small>` : ''}${p.g === 3 ? ` <small class="yk">${OPS[TM.op]}${TM.age}</small>` : ''}</span></div>`).join('')}</div></div>`; }).join('');
-      const bits = []; if (left.length) bits.push(`${left.length} not coming and left out: ${esc(left.slice(0, 12).join(', '))}${left.length > 12 ? '…' : ''}`); bits.push('k = kids with age ' + OPS[TM.op] + ' ' + TM.age + ' · K = other kids');
+        return `<div class="tmc" style="border-color:${k.c}"><div class="tmh" style="background:${k.c}2e;color:var(--ink)"><span><i class="dt" style="background:${k.c}"></i>${k.n} Team</span><small>${t.p.length}</small></div><div class="tmk"><span style="color:${TMT[0]}">${t.c[0]}W</span><span style="color:${TMT[1]}">${t.c[1]}M</span><span style="color:${TMT[2]}">${t.c[2]}K</span></div><div class="tml">${t.p.slice().sort((a, b) => a.g - b.g || a.name.localeCompare(b.name)).map(p => `<div class="tp"><i style="background:${TMT[p.g]}"></i><span>${esc(p.name)}${p.age != null ? ` <small>${p.age}y</small>` : ''}</span></div>`).join('')}</div></div>`; }).join('');
+      const bits = []; if (left.length) bits.push(`${left.length} not coming and left out: ${esc(left.slice(0, 12).join(', '))}${left.length > 12 ? '…' : ''}`); if (skipKids) bits.push(`${skipKids} kid${skipKids === 1 ? '' : 's'} left out (age ${OPS[TM.op]} ${TM.age})`);
       document.getElementById('tmOut').innerHTML = bits.join('<br>');
     }
     (() => { const el = document.getElementById('view-teams'); if (!el) return;
