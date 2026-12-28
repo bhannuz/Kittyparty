@@ -281,6 +281,10 @@
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
+    #exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(3),#exp-bal .mt.xt th:nth-child(3),#exp-bal .mt.xt td:nth-child(4),#exp-bal .mt.xt th:nth-child(4){text-align:right}
+    #exp-bal .mt.xt td:nth-child(5),#exp-bal .mt.xt th:nth-child(5){text-align:left}
+    .sdone{color:#128c4a;font-weight:800;font-size:12px}.und{font-size:10.5px;color:var(--pri);cursor:pointer;font-weight:800}
+    .sbtn2{display:inline-block;margin-left:2px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;background:var(--pri);color:var(--pri-ink)}
     body.plist #mStats{display:none!important}
     #view-teams.locked .tmsh,#view-teams.locked [data-tm=hosts],#view-teams.locked .tmhost,#view-teams.locked .tmkids,#view-teams.locked .tmctl .stp,#view-teams.locked .tmctl .muted,#view-teams.locked [data-tm=spread]{display:none!important}
     .tmscore{margin-top:12px}.tsbar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
@@ -1156,9 +1160,16 @@
     })();
     const payN = (m) => { if (!m || rsvpOf(m) !== 'yes') return 0; if (Array.isArray(m.people) && m.people.length) return m.people.filter(p => p.c && (ageOf(p) == null || ageOf(p) > KID_FREE_UNDER || p.t !== 2)).length; const x = split(m); return x.l.t + x.g.t + x.k.t; };
     const joinN = (m) => (m && rsvpOf(m) === 'yes') ? famCount(m) : 0;
+    let KID_AMT = 0, SETL = {};
+    const isYoung = (p) => p.t === 2 && ageOf(p) != null && ageOf(p) <= KID_FREE_UNDER;
+    const youngN = (m) => (m && rsvpOf(m) === 'yes' && Array.isArray(m.people)) ? m.people.filter(p => p.c && isYoung(p)).length : 0;
     const payTotal = () => Object.keys(groupMembers).reduce((t, k) => t + payN(groupMembers[k]), 0);
-    const perPerson = (total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total / P : (n ? total / n : 0); };
-    const shareOf = (id, total) => { const P = payTotal(), n = Object.keys(groupMembers).length; return P > 0 ? total * payN(groupMembers[id]) / P : (n ? total / n : 0); };
+    const youngTotal = () => Object.keys(groupMembers).reduce((t, k) => t + youngN(groupMembers[k]), 0);
+    const kEff = (total) => { const Y = youngTotal(); return Y > 0 ? Math.min(KID_AMT, total / Y) : 0; };
+    const perPerson = (total) => { const P = payTotal(), n = Object.keys(groupMembers).length, rest = total - kEff(total) * youngTotal(); return P > 0 ? rest / P : (n ? rest / n : 0); };
+    const shareOf = (id, total) => { const P = payTotal(), n = Object.keys(groupMembers).length, m = groupMembers[id], k = kEff(total), rest = total - k * youngTotal(); return youngN(m) * k + (P > 0 ? rest * payN(m) / P : (n ? rest / n : 0)); };
+    const setKey = (x) => x.from + '~' + x.to;
+    const isSettled = (x) => { const r = SETL[setKey(x)]; return !!r && Math.abs((+r.amt || 0) - x.amt) < 1; };
     const settlements = () => {
       const ids = Object.keys(expenses), total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0);
       const bal = Object.keys(groupMembers).map(k => ({ k, net: ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0) - shareOf(k, total) }));
@@ -1449,6 +1460,8 @@
     const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
     onValue(gref('expenses'), (sn) => { expenses = sn.val() || {}; renderExp(); });
     onValue(gref('group_members'), () => { renderExp(); renderTeams(); });
+    onValue(gref('kid_amount'), (sn) => { KID_AMT = Math.max(0, +sn.val() || 0); renderExp(); renderPayments(); if (typeof renderSummary === 'function') renderSummary(); });
+    onValue(gref('settled'), (sn) => { SETL = sn.val() || {}; renderExp(); });
     onValue(gref('team_lock'), (sn) => { TL = sn.val(); renderTeams(); });
     onValue(gref('team_games'), (sn) => { GMS = sn.val() || {}; renderScores(); });
     onValue(gref('team_pts'), (sn) => { PTS = sn.val() || {}; renderScores(); });
@@ -1457,10 +1470,11 @@
     function renderExp() {
       const ids = Object.keys(expenses), mem = Object.keys(groupMembers), n = mem.length;
       const total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0), P = payTotal(), per = perPerson(total);
-      const canKf = document.body.classList.contains('edit');
-      const kf = '';
+      const canKf = document.body.classList.contains('edit'), Y = youngTotal(), ke = kEff(total);
+      const kf = `<div class="efc" style="margin:8px 0 0;align-items:center"><span class="muted">Kids up to ${KID_FREE_UNDER} yrs pay ₹</span><input type="number" id="kidAmt" min="0" inputmode="numeric" placeholder="0" value="${KID_AMT || ''}" style="width:84px;padding:4px 8px;font-size:16px;border-radius:8px;margin:0"${canKf ? '' : ' disabled'}><span class="muted">each (blank = free)</span></div>`;
       const EX = document.getElementById('exp-sum');
-      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each · kids up to ${KID_FREE_UNDER} yrs free <small>(set in Members tab)</small></span>${kf}`;
+      EX.innerHTML = `<b style="font-size:22px">${inr(total)}</b> total · ${ids.length} item${ids.length === 1 ? '' : 's'}<br><span class="muted">${P} paying ${P === 1 ? 'person' : 'people'} · <b>${inr(per)}</b> each${Y ? ` · ${Y} kid${Y === 1 ? '' : 's'} up to ${KID_FREE_UNDER} yrs ${ke > 0 ? '<b>' + inr(ke) + '</b> each' : 'free'}` : ''}</span>${kf}`;
+      EX.onchange = (e) => { if (e.target.id === 'kidAmt') { const v = Math.max(0, Math.round(+e.target.value || 0)); set(gref('kid_amount'), v).catch(() => alert('Could not save the amount.')); } };
       const L = document.getElementById('exp-list'); L.innerHTML = '';
       if (!ids.length) L.innerHTML = '<div class="empty">No expenses yet.</div>';
       else {
@@ -1474,17 +1488,20 @@
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
       const nm = (k) => esc((groupMembers[k] || {}).name || '—'), ef = window.__ef || 'all', EFM = { ok: 'pk-ok', part: 'pk-part', no: 'pk-no' };
-      const stOf = (k) => { const paid = ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sh = shareOf(k, total); return paid >= sh - 0.005 ? 'pk-ok' : (paid > 0 ? 'pk-part' : 'pk-no'); };
-      const joined = (k) => rsvpOf(groupMembers[k]) === 'yes' || ids.some(i => expenses[i].paidBy === k), vis = mem.filter(k => joined(k) && (ef === 'all' || stOf(k) === EFM[ef])), visSet = new Set(vis), tr = settlements().filter(x => ef === 'all' || visSet.has(x.from) || visSet.has(x.to));
-      const chips = [['all', 'All'], ['ok', '🟢 Paid in full'], ['part', '🟠 Partly paid'], ['no', '🔴 Not paid']].map(([v, l]) => `<button type="button" class="tbtn fb${ef === v ? ' on' : ''}" data-ef="${v}">${l}</button>`).join('');
-      const tot = vis.reduce((a, k) => { a.pp += joinN(groupMembers[k]); a.p += payN(groupMembers[k]); a.paid += ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0); a.sh += shareOf(k, total); return a; }, { pp: 0, p: 0, paid: 0, sh: 0 });
       const paidOf = (k) => ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sgn = (n) => (n > 0.005 ? '+' : (n < -0.005 ? '−' : '')) + inr(Math.abs(n));
-      const outTr = (k) => tr.filter(x => x.from === k), outSum = vis.reduce((t, k) => t + outTr(k).reduce((q, x) => q + x.amt, 0), 0);
-      const rows = vis.map(k => { const paid = paidOf(k), net = paid - shareOf(k, total), cls = stOf(k), to = outTr(k).map(x => `<span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span><small>${inr(x.amt)}</small>`).join('') || '–';
-        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k])}</span></div></td><td>${inr(paid)}</td><td><b style="color:${net > 0.005 ? '#128c4a' : (net < -0.005 ? '#d64550' : 'inherit')}">${sgn(net)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
-      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.paid)}</td><td>${sgn(tot.paid - tot.sh)}</td><td>${outSum > 0.5 ? inr(outSum) : '–'}</td></tr></tfoot>` : '';
-      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Paid</th><th>Balance</th><th>Pays to</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = paying people, after waiving kids up to ${KID_FREE_UNDER} yrs (${tot.pp - tot.p} waived of ${tot.pp} joining)<br>Green = paid in full · amber = partly paid · red = not paid · tap a name for details</div></div>`;
-      B.onclick = (e) => { const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
+      const sets = settlements();
+      const balOf = (k) => { let b = paidOf(k) - shareOf(k, total); sets.forEach(x => { if (isSettled(x)) { if (x.from === k) b += x.amt; if (x.to === k) b -= x.amt; } }); return b; };
+      const stOf = (k) => balOf(k) > -0.5 ? 'pk-ok' : ((paidOf(k) > 0 || sets.some(x => x.from === k && isSettled(x))) ? 'pk-part' : 'pk-no');
+      const joined = (k) => rsvpOf(groupMembers[k]) === 'yes' || ids.some(i => expenses[i].paidBy === k), vis = mem.filter(k => joined(k) && (ef === 'all' || stOf(k) === EFM[ef])), visSet = new Set(vis), tr = sets.filter(x => ef === 'all' || visSet.has(x.from) || visSet.has(x.to));
+      const chips = [['all', 'All'], ['ok', '🟢 Paid in full'], ['part', '🟠 Partly paid'], ['no', '🔴 Not paid']].map(([v, l]) => `<button type="button" class="tbtn fb${ef === v ? ' on' : ''}" data-ef="${v}">${l}</button>`).join('');
+      const tot = vis.reduce((a, k) => { a.pp += joinN(groupMembers[k]); a.p += payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0); a.paid += paidOf(k); a.sh += shareOf(k, total); a.bal += balOf(k); return a; }, { pp: 0, p: 0, paid: 0, sh: 0, bal: 0 });
+      const outTr = (k) => tr.filter(x => x.from === k), doneN = tr.filter(isSettled).length;
+      const rows = vis.map(k => { const paid = paidOf(k), sh = shareOf(k, total), bal = balOf(k), cls = stOf(k);
+        const to = outTr(k).map(x => isSettled(x) ? `<span class="sdone">✓ Settled ${inr(x.amt)}</span> <span class="und edt" data-un="${esc(setKey(x))}">undo</span>` : `→ <span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span> <b>${inr(x.amt)}</b> <span class="sbtn2 edt" data-st="${esc(setKey(x))}" data-amt="${x.amt}">Settle</span>`).join('<br>') || (bal > 0.5 ? `<span class="muted">Gets ${inr(bal)}</span>` : '–');
+        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0)}</span></div></td><td>${inr(sh)}</td><td>${inr(paid)}</td><td><b style="color:${bal > 0.005 ? '#128c4a' : (bal < -0.005 ? '#d64550' : 'inherit')}">${sgn(bal)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No members match</td></tr>';
+      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.sh)}</td><td>${inr(tot.paid)}</td><td>${sgn(tot.bal)}</td><td class="to">${tr.length ? doneN + '/' + tr.length + ' settled' : '–'}</td></tr></tfoot>` : '';
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Share</th><th>Paid</th><th>Balance</th><th>Settle</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = people who pay (kids up to ${KID_FREE_UNDER} yrs ${KID_AMT > 0 ? 'pay ' + inr(kEff(total)) + ' each' : 'are free'})<br>Green = settled or owed money · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+      B.onclick = (e) => { const st = e.target.closest('[data-st]'); if (st) return void set(gref('settled/' + st.dataset.st), { amt: +st.dataset.amt, at: Date.now() }).catch(() => alert('Could not save.')); const un = e.target.closest('[data-un]'); if (un) return void remove(gref('settled/' + un.dataset.un)).catch(() => alert('Could not undo.')); const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
       const mem = Object.keys(groupMembers); if (!mem.length) return alert('Add a member first.');
