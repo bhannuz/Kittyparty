@@ -283,6 +283,7 @@
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
     #exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(3),#exp-bal .mt.xt th:nth-child(3),#exp-bal .mt.xt td:nth-child(4),#exp-bal .mt.xt th:nth-child(4){text-align:right}
     #exp-bal .mt.xt td:nth-child(5),#exp-bal .mt.xt th:nth-child(5){text-align:left}
+    #exp-bal .mt .kit{display:block;font-size:9.5px;color:var(--soft);font-weight:700}
     .sdone{color:#128c4a;font-weight:800;font-size:12px}.und{font-size:10.5px;color:var(--pri);cursor:pointer;font-weight:800}
     .sbtn2{display:inline-block;margin-left:2px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;background:var(--pri);color:var(--pri-ink)}
     body.plist #mStats{display:none!important}
@@ -357,7 +358,7 @@
     #exp-bal .mt.xt td.nm{max-width:150px}#exp-bal .mt.xt td.to{line-height:1.25}#exp-bal .mt.xt td.to small{display:block;color:var(--soft);font-size:11px;font-weight:800}
     #exp-bal .mt .tapm.nu{cursor:pointer;color:var(--pri);font-weight:800;text-decoration:none}
     #payments-tbody .mt tfoot td.fd{white-space:nowrap;font-size:11.5px}
-    #payments-tbody .mt td.pd{white-space:nowrap;text-align:right;font-weight:700}#payments-tbody .mt td.pd.paidok{color:#128c4a;font-weight:800}#payments-tbody .mt tfoot td.pd{font-size:12px;font-weight:800}#payments-tbody .mt td.pd .sub{display:block;font-size:10px;color:var(--soft);font-weight:700}
+    #payments-tbody .mt td.pd{white-space:nowrap;text-align:right;font-weight:700}#payments-tbody .mt td.pd.paidok{color:#128c4a;font-weight:800}#payments-tbody .mt td.pd.pend{color:var(--soft);font-weight:700}#payments-tbody .mt tfoot td.pd{font-size:12px;font-weight:800}#payments-tbody .mt td.pd .sub{display:block;font-size:10px;color:var(--soft);font-weight:700}
     .mt td.tapm{cursor:pointer;color:var(--pri);text-decoration:underline dotted}.mt td.tapm.nu{text-decoration:none;font-weight:800}
     #exp-bal .mt tr.pk-ok{border-left:3px solid #128c4a}#exp-bal .mt tr.pk-ok>td{background:rgba(18,140,74,.12)}
     #exp-bal .mt tr.pk-part{border-left:3px solid var(--wait)}#exp-bal .mt tr.pk-part>td{background:rgba(242,168,40,.16)}
@@ -927,12 +928,12 @@
           sA += (r.status === 'Paid' ? amt : 0); sT += amt;
           if (rs === 'yes') { sJ++; sF += x.l.t + x.g.t + x.k.t; sL += x.l.t; sG += x.g.t; sK += x.k.t; sV += v; sE += eg; sN += nv; }
           const stTxt = rs === 'no' ? '<span class="st no">Not joining</span>' : (rs === 'maybe' ? '<span class="st maybe">Not sure</span>' : ''), isOpen = window.__famOpen === k;
-          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${++rn}</td><td class="nm"><div class="nmw"><span class="nmt"><b class="n">${esc(r.name)}</b></span>${famCount(m) ? `<span class="fb">👪 ${fpl ? fpl.length + '/' : ''}${famCount(m)}</span>` : ''}</div></td><td class="pd${r.status === 'Paid' ? ' paidok' : ''}">${amt ? (r.status === 'Paid' ? '✓ ' : '') + '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b>/<b style="color:#c98a00">${eg}</b>/<b style="color:#d64550">${nv}</b></td></tr>`;
+          body += `<tr data-k="${esc(k)}" class="${m ? 'tap ' : ''}rs-${rs}${isOpen ? ' open' : ''}"><td class="sq">${++rn}</td><td class="nm"><div class="nmw"><span class="nmt"><b class="n">${esc(r.name)}</b></span>${famCount(m) ? `<span class="fb">👪 ${fpl ? fpl.length + '/' : ''}${famCount(m)}</span>` : ''}</div></td><td class="pd${r.status === 'Paid' ? ' paidok' : ' pend'}">${amt ? (r.status === 'Paid' ? '✓ ' : '') + '₹' + amt.toLocaleString('en-IN') : '–'}${can ? ' <small>✏️</small>' : ''}</td><td class="fd">${x.l.t}/${x.g.t}/${x.k.t}</td><td class="fd"><b style="color:#128c4a">${v}</b>/<b style="color:#c98a00">${eg}</b>/<b style="color:#d64550">${nv}</b></td></tr>`;
           if (isOpen && m) body += `<tr class="fx"><td colspan="5">${famPanel(k, m, rs)}</td></tr>`;
         });
         if (!keep.length) body = '<tr><td colspan="5" class="empty">No members match these filters.</td></tr>';
         const foot = keep.length ? `<tfoot><tr><td></td><td class="nm">Total<span class="sub">${sJ}/${keep.length} joining · ${sF} people</span></td><td class="pd">₹${sT.toLocaleString('en-IN')}<span class="sub">paid ₹${sA.toLocaleString('en-IN')}</span></td><td class="fd">${sL}/${sG}/${sK}=${sL + sG + sK}</td><td class="fd">${sV}/${sE}/${sN}=${sV + sE + sN}</td></tr></tfoot>` : '';
-        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>₹</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · ${filtLbl() ? '🔎 ' + filtLbl() + ' · ' : ''}Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure</div>`;
+        box.innerHTML = `<div class="tw"><table class="mt"><thead><tr><th>#</th><th>Name</th><th>Paid ₹</th><th>👩/👨/🧒</th><th>🟢/🟡/🔴</th></tr></thead><tbody>${body}</tbody>${foot}</table></div><div class="mt-note">Showing ${keep.length} of ${ids.length} · ${filtLbl() ? '🔎 ' + filtLbl() + ' · ' : ''}Tap a row to see family · 👪 = family count · green = joining, red = not joining, amber = not sure</div>`;
         box.onclick = (e) => {
           const td = e.target.closest('td.pd'); if (td && can && rows[td.parentNode.dataset.k]) { const k = td.parentNode.dataset.k, r = rows[k]; return window.editRecord(k, r.name, r.status || 'Pending', r.date || '', parseFloat(r.amount) || 0); }
           const ab = e.target.closest('[data-act]'); if (ab) { const k = ab.dataset.k; return ab.dataset.act === 'edit' ? window.editMember(k) : window.showMember(k); }
@@ -1171,9 +1172,12 @@
     const shareOf = (id, total) => { const P = payTotal(), n = Object.keys(groupMembers).length, m = groupMembers[id], k = kEff(total), rest = total - k * youngTotal(); return youngN(m) * k + (P > 0 ? rest * payN(m) / P : (n ? rest / n : 0)); };
     const setKey = (x) => x.from + '~' + x.to;
     const isSettled = (x) => { const r = SETL[setKey(x)]; return !!r && Math.abs((+r.amt || 0) - x.amt) < 1; };
+    const contribOf = (k) => { const m = groupMembers[k] || {}, mp = (monthPayments || {})[k] || {}, amt = parseFloat(mp.amount != null ? mp.amount : m.amount) || 0; return (mp.status || 'Pending') === 'Paid' ? amt : 0; };
+    const expPaid = (k) => Object.keys(expenses).reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0);
+    const netOf = (k) => { const ids = Object.keys(expenses), total = ids.reduce((t, i) => t + (parseFloat(expenses[i].amount) || 0), 0), all = Object.keys(groupMembers), pa = all.reduce((t, x) => t + expPaid(x), 0), C = all.reduce((t, x) => t + contribOf(x), 0), held = pa > 0 ? C * expPaid(k) / pa : 0; return expPaid(k) - held + contribOf(k) - shareOf(k, total); };
     const settlements = () => {
-      const ids = Object.keys(expenses), total = ids.reduce((t, k) => t + (parseFloat(expenses[k].amount) || 0), 0);
-      const bal = Object.keys(groupMembers).map(k => ({ k, net: ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0) - shareOf(k, total) }));
+      const ids = Object.keys(expenses);
+      const bal = Object.keys(groupMembers).map(k => ({ k, net: netOf(k) }));
       const dr = bal.filter(b => b.net < -0.5).map(b => ({ k: b.k, a: -b.net })).sort((a, b) => b.a - a.a), cr = bal.filter(b => b.net > 0.5).map(b => ({ k: b.k, a: b.net })).sort((a, b) => b.a - a.a), out = [];
       let i = 0, j = 0;
       while (i < dr.length && j < cr.length) { const x = Math.min(dr[i].a, cr[j].a); if (x > 0.5) out.push({ from: dr[i].k, to: cr[j].k, amt: x }); dr[i].a -= x; cr[j].a -= x; if (dr[i].a < 0.5) i++; if (cr[j].a < 0.5) j++; }
@@ -1319,7 +1323,7 @@
         }
       });
 
-      unsubscribeMembers = onValue(membersRef, (snapshot) => { monthPayments = snapshot.val() || {}; renderPayments(); });
+      unsubscribeMembers = onValue(membersRef, (snapshot) => { monthPayments = snapshot.val() || {}; renderPayments(); if (typeof renderExp === 'function') renderExp(); });
     }
 
     // Dynamic Host Schedule Timeline Data Streamer Pipeline
@@ -1491,17 +1495,17 @@
       const nm = (k) => esc((groupMembers[k] || {}).name || '—'), ef = window.__ef || 'all', EFM = { ok: 'pk-ok', part: 'pk-part', no: 'pk-no' };
       const paidOf = (k) => ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sgn = (n) => (n > 0.005 ? '+' : (n < -0.005 ? '−' : '')) + inr(Math.abs(n));
       const sets = settlements();
-      const balOf = (k) => { let b = paidOf(k) - shareOf(k, total); sets.forEach(x => { if (isSettled(x)) { if (x.from === k) b += x.amt; if (x.to === k) b -= x.amt; } }); return b; };
-      const stOf = (k) => balOf(k) > -0.5 ? 'pk-ok' : ((paidOf(k) > 0 || sets.some(x => x.from === k && isSettled(x))) ? 'pk-part' : 'pk-no');
+      const balOf = (k) => { let b = netOf(k); sets.forEach(x => { if (isSettled(x)) { if (x.from === k) b += x.amt; if (x.to === k) b -= x.amt; } }); return b; };
+      const stOf = (k) => balOf(k) > -0.5 ? 'pk-ok' : ((paidOf(k) + contribOf(k) > 0 || sets.some(x => x.from === k && isSettled(x))) ? 'pk-part' : 'pk-no');
       const joined = (k) => rsvpOf(groupMembers[k]) === 'yes' || ids.some(i => expenses[i].paidBy === k), vis = mem.filter(k => joined(k) && (ef === 'all' || stOf(k) === EFM[ef])), visSet = new Set(vis), tr = sets.filter(x => ef === 'all' || visSet.has(x.from) || visSet.has(x.to));
       const chips = [['all', 'All'], ['ok', '🟢 Paid in full'], ['part', '🟠 Partly paid'], ['no', '🔴 Not paid']].map(([v, l]) => `<button type="button" class="tbtn fb${ef === v ? ' on' : ''}" data-ef="${v}">${l}</button>`).join('');
-      const tot = vis.reduce((a, k) => { a.pp += joinN(groupMembers[k]); a.p += payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0); a.paid += paidOf(k); a.sh += shareOf(k, total); a.bal += balOf(k); return a; }, { pp: 0, p: 0, paid: 0, sh: 0, bal: 0 });
+      const tot = vis.reduce((a, k) => { a.pp += joinN(groupMembers[k]); a.p += payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0); a.paid += paidOf(k) + contribOf(k); a.sh += shareOf(k, total); a.bal += balOf(k); return a; }, { pp: 0, p: 0, paid: 0, sh: 0, bal: 0 });
       const outTr = (k) => tr.filter(x => x.from === k), doneN = tr.filter(isSettled).length;
       const rows = vis.map(k => { const paid = paidOf(k), sh = shareOf(k, total), bal = balOf(k), cls = stOf(k);
         const to = outTr(k).map(x => isSettled(x) ? `<span class="sdone">✓ Settled ${inr(x.amt)}</span> <span class="und edt" data-un="${esc(setKey(x))}">undo</span>` : `→ <span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span> <b>${inr(x.amt)}</b> <span class="sbtn2 edt" data-st="${esc(setKey(x))}" data-amt="${x.amt}">Settle</span>`).join('<br>') || (bal > 0.5 ? `<span class="muted">Gets ${inr(bal)}</span>` : '–');
-        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0)}</span></div></td><td>${inr(sh)}</td><td>${inr(paid)}</td><td><b style="color:${bal > 0.005 ? '#128c4a' : (bal < -0.005 ? '#d64550' : 'inherit')}">${sgn(bal)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No members match</td></tr>';
+        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0)}</span></div></td><td>${inr(sh)}</td><td>${inr(paid + contribOf(k))}${contribOf(k) ? `<small class="kit">incl. ${inr(contribOf(k))} paid in Members</small>` : ''}</td><td><b style="color:${bal > 0.005 ? '#128c4a' : (bal < -0.005 ? '#d64550' : 'inherit')}">${sgn(bal)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No members match</td></tr>';
       const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.sh)}</td><td>${inr(tot.paid)}</td><td>${sgn(tot.bal)}</td><td class="to">${tr.length ? doneN + '/' + tr.length + ' settled' : '–'}</td></tr></tfoot>` : '';
-      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Share</th><th>Paid</th><th>Balance</th><th>Settle</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = people who pay (kids up to ${KID_FREE_UNDER} yrs ${KID_AMT > 0 ? 'pay ' + inr(kEff(total)) + ' each' : 'are free'})<br>Green = settled or owed money · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Share</th><th>Paid</th><th>Balance</th><th>Settle</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = people who pay (kids up to ${KID_FREE_UNDER} yrs ${KID_AMT > 0 ? 'pay ' + inr(kEff(total)) + ' each' : 'are free'})<br>Paid = expenses paid + the amount paid in the Members tab. Collected money is treated as held by whoever paid the expenses.<br>Green = settled or owed money · amber = partly paid · red = not paid · tap a name for details</div></div>`;
       B.onclick = (e) => { const st = e.target.closest('[data-st]'); if (st) return void set(gref('settled/' + st.dataset.st), { amt: +st.dataset.amt, at: Date.now() }).catch(() => alert('Could not save.')); const un = e.target.closest('[data-un]'); if (un) return void remove(gref('settled/' + un.dataset.un)).catch(() => alert('Could not undo.')); const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
