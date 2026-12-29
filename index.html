@@ -281,8 +281,9 @@
     .fx .acx{display:flex;gap:8px;margin-top:8px}.fx .acx button{flex:1;font-size:13px;padding:7px 8px}
     .efc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.efc .fb{padding:5px 11px;font-size:12.5px;border-radius:99px}.efc .fb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
     #exp-bal .mt tfoot td{font-weight:800;border-top:2px solid var(--line)}
-    #exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(3),#exp-bal .mt.xt th:nth-child(3),#exp-bal .mt.xt td:nth-child(4),#exp-bal .mt.xt th:nth-child(4){text-align:right}
-    #exp-bal .mt.xt td:nth-child(5),#exp-bal .mt.xt th:nth-child(5){text-align:left}
+    #exp-bal .mt.xt td:nth-child(2),#exp-bal .mt.xt th:nth-child(2),#exp-bal .mt.xt td:nth-child(3),#exp-bal .mt.xt th:nth-child(3){text-align:right}
+    #exp-bal .mt.xt td:nth-child(4),#exp-bal .mt.xt th:nth-child(4){text-align:left}
+    #exp-bal .mt.xt td.sp{white-space:nowrap}
     #exp-bal .mt .kit{display:block;font-size:9.5px;color:var(--soft);font-weight:700}
     .sdone{color:#128c4a;font-weight:800;font-size:12px}.und{font-size:10.5px;color:var(--pri);cursor:pointer;font-weight:800}
     .sbtn2{display:inline-block;margin-left:2px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;background:var(--pri);color:var(--pri-ink)}
@@ -1492,6 +1493,7 @@
       }
       const B = document.getElementById('exp-bal'); B.innerHTML = '';
       if (!n) { B.innerHTML = '<div class="empty">Add members first to split expenses.</div>'; return; }
+      const r0 = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
       const nm = (k) => esc((groupMembers[k] || {}).name || '—'), ef = window.__ef || 'all', EFM = { ok: 'pk-ok', part: 'pk-part', no: 'pk-no' };
       const paidOf = (k) => ids.reduce((t, i) => t + (expenses[i].paidBy === k ? (parseFloat(expenses[i].amount) || 0) : 0), 0), sgn = (n) => (n > 0.005 ? '+' : (n < -0.005 ? '−' : '')) + inr(Math.abs(n));
       const sets = settlements();
@@ -1503,9 +1505,9 @@
       const outTr = (k) => tr.filter(x => x.from === k), doneN = tr.filter(isSettled).length;
       const rows = vis.map(k => { const paid = paidOf(k), sh = shareOf(k, total), bal = balOf(k), cls = stOf(k);
         const to = outTr(k).map(x => isSettled(x) ? `<span class="sdone">✓ Settled</span><br><b>${inr(x.amt)}</b> <span class="und edt" data-un="${esc(setKey(x))}">undo</span>` : `→ <span class="tapm nu" data-k="${esc(x.to)}">${nm(x.to)}</span><br><b>${inr(x.amt)}</b> <span class="sbtn2 edt" data-st="${esc(setKey(x))}" data-amt="${x.amt}">Settle</span>`).join('<br>') || (bal > 0.5 ? `<span class="muted">Gets ${inr(bal)}</span>` : '–');
-        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0)}</span></div></td><td>${inr(sh)}</td><td>${inr(paid + contribOf(k))}</td><td><b style="color:${bal > 0.005 ? '#128c4a' : (bal < -0.005 ? '#d64550' : 'inherit')}">${sgn(bal)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No members match</td></tr>';
-      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td>${inr(tot.sh)}</td><td>${inr(tot.paid)}</td><td>${sgn(tot.bal)}</td><td class="to">${tr.length ? doneN + '/' + tr.length + ' settled' : '–'}</td></tr></tfoot>` : '';
-      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Share</th><th>Paid</th><th>Balance</th><th>Settle</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = people who pay (kids up to ${KID_FREE_UNDER} yrs ${KID_AMT > 0 ? 'pay ' + inr(kEff(total)) + ' each' : 'are free'})<br>Green = settled or owed money · amber = partly paid · red = not paid · tap a name for details</div></div>`;
+        return `<tr class="${cls}"><td class="nm"><div class="nmw"><span class="nmt tapm nu" data-k="${esc(k)}">${nm(k)}</span><span class="fb">👪 ${payN(groupMembers[k]) + (KID_AMT > 0 ? youngN(groupMembers[k]) : 0)}</span></div></td><td class="sp">${r0(sh)} / ${r0(paid + contribOf(k))}</td><td><b style="color:${bal > 0.005 ? '#128c4a' : (bal < -0.005 ? '#d64550' : 'inherit')}">${sgn(bal)}</b></td><td class="to">${to}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No members match</td></tr>';
+      const foot = vis.length ? `<tfoot><tr><td class="nm"><div class="nmw">Total<span class="fb">👪 ${tot.p}</span></div></td><td class="sp">${r0(tot.sh)} / ${r0(tot.paid)}</td><td>${sgn(tot.bal)}</td><td class="to">${tr.length ? doneN + '/' + tr.length + ' settled' : '–'}</td></tr></tfoot>` : '';
+      B.innerHTML = `<div style="grid-column:1/-1"><div class="efc">${chips}</div><div class="tw"><table class="mt xt"><thead><tr><th>Member</th><th>Share / Paid</th><th>Balance</th><th>Settle</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div><div class="mt-note">👪 = people who pay (kids up to ${KID_FREE_UNDER} yrs ${KID_AMT > 0 ? 'pay ' + inr(kEff(total)) + ' each' : 'are free'})<br>Green = settled or owed money · amber = partly paid · red = not paid · tap a name for details</div></div>`;
       B.onclick = (e) => { const st = e.target.closest('[data-st]'); if (st) return void set(gref('settled/' + st.dataset.st), { amt: +st.dataset.amt, at: Date.now() }).catch(() => alert('Could not save.')); const un = e.target.closest('[data-un]'); if (un) return void remove(gref('settled/' + un.dataset.un)).catch(() => alert('Could not undo.')); const ch = e.target.closest('[data-ef]'); if (ch) { window.__ef = ch.dataset.ef; renderExp(); return; } const c = e.target.closest('[data-k]'); if (c && groupMembers[c.dataset.k]) window.showMember(c.dataset.k); };
     }
     window.openExpModal = function(id) {
